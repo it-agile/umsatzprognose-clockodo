@@ -152,7 +152,7 @@ def _dauer_text(dauer: timedelta | None) -> str:
 # Je Abruf ein Textbaustein, sowohl fuer die sukzessive fortschritt()-Meldung waehrend
 # eines laufenden Ladevorgangs (siehe Dashboard.laden_async) als auch fuer
 # Dashboard.schritt_berichte() - dieselben vier Zeilen im Nachhinein aus einem schon
-# geladenen Dashboard rekonstruiert, etwa wenn ein Aufrufer (siehe notebooks/setup.py)
+# geladenen Dashboard rekonstruiert, etwa wenn ein Aufrufer
 # ein zweites Mal im selben Kernel nicht neu laedt, aber trotzdem berichten will.
 def _bestand_bericht(bestand: Bestand, dauer: timedelta | None) -> str:
     return (
@@ -369,8 +369,7 @@ class Dashboard:
         ``fortschritt``, sofern angegeben, wird nach jedem der vier Abrufe einmal mit
         einer fertigen Statuszeile (Umfang und Dauer) aufgerufen - fuer eine sukzessive
         Fortschrittsanzeige waehrend des rund halbminuetigen Ladevorgangs, etwa als
-        grafischer Fortschrittsbalken im Notebook (siehe ``notebooks/setup.py``) oder
-        als Text-Balken in den CLI-Scripts (siehe ``scripts/wochenbericht.py``). Diese
+        Text-Balken in den CLI-Scripts (siehe ``scripts/wochenbericht.py``). Diese
         vier Aufrufe kommen
         dabei in der Reihenfolge, in der die jeweiligen Abrufe tatsaechlich fertig
         werden - Bestand und Schulungsplan in beliebiger Reihenfolge zueinander, danach
@@ -390,7 +389,7 @@ class Dashboard:
         "Bestand"-Schritt insgesamt dadurch ungewoehnlich schnell fertig ist. Ein
         Aufrufer, der die vier Abruf-Meldungen von den Verlaufscache-Meldungen
         unterscheiden will, erkennt Letztere daran, dass ihr Text mit keinem der vier
-        Abrufberichte uebereinstimmt (siehe ``notebooks/setup.py`` fuer ein Beispiel).
+        Abrufberichte uebereinstimmt.
         Ohne aktivierten Verlaufscache (Standardfall, siehe
         :mod:`umsatzprognose.clockodo.cache`) ohne jede Wirkung. Ohne Angabe der
         Callbacks bleibt das Verhalten wie zuvor: nur der fertige :meth:`ladebericht`
@@ -497,8 +496,8 @@ class Dashboard:
         :attr:`ladedauern` und dem geladenen Bestand im Nachhinein rekonstruiert.
 
         Fuer einen Aufrufer, der ein schon geladenes Dashboard erneut berichten will,
-        ohne neu zu laden - etwa ``notebooks/setup.py`` bei einem zweiten Aufruf im
-        selben Kernel: ohne diese Methode gaebe es dabei gar keine Ausgabe mehr, weil
+        ohne neu zu laden - etwa bei einem zweiten Aufruf im
+        selben Prozess: ohne diese Methode gaebe es dabei gar keine Ausgabe mehr, weil
         kein neuer Ladevorgang (und damit kein ``fortschritt``-Aufruf) mehr stattfindet.
 
         ``dauer``, sofern angegeben, ersetzt in allen vier Zeilen die einzeln

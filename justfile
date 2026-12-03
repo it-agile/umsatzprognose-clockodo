@@ -8,7 +8,7 @@ default:
 # Lokaler Gesamtlauf mit nur einer Python-Version (Projektstandard 3.13): Tests, ruff,
 # mypy, ty. Die Python-Matrix 3.12-3.15 läuft nur in GitHub Actions (siehe `matrix`).
 check:
-    uvx tox -e py313,ruff,mypy,mypy-notebooks,ty
+    uvx tox -e py313,ruff,mypy,ty
 
 # Tests unter einer Python-Version (Standard py313): just test py312
 test env="py313":
@@ -26,17 +26,13 @@ coverage *args:
 lint *args:
     uvx tox -e ruff -- {{ args }}
 
-# Typprüfung: mypy (Paket + Tests + Skripte) und mypy für die Notebooks
+# Typprüfung: mypy (Paket + Tests + Skripte)
 types:
-    uvx tox -e mypy,mypy-notebooks
+    uvx tox -e mypy
 
 # Typprüfung mit ty
 ty *args:
     uvx tox -e ty -- {{ args }}
-
-# Jupyter Lab mit --autoreload; Argumente ersetzen die Standardargumente
-jupyter *args:
-    uvx tox -e jupyter {{ if args == "" { "" } else { "-- " + args } }}
 
 # Web-Frontend lokal starten; Argumente ersetzen die Standardargumente
 web *args:

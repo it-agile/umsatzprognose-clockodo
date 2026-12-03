@@ -31,7 +31,7 @@ jobs:
         run: printf '%s' "$GOOGLE_OAUTH_TOKEN_JSON" > .google_oauth_token.json
 
       # WOCHENBERICHT_HORIZONT_MONATE und OHNE_BUDGET_MODELL sind optional - ohne
-      # gesetzten Wert gilt derselbe Standardwert wie in den Notebooks bzw. bleiben
+      # gesetzten Wert gilt derselbe Standardwert wie in Dashboard.laden() bzw. bleiben
       # Projekte ohne Budget aus der Prognose heraus, siehe scripts/wochenbericht.py.
       # OHNE_BUDGET_MODELL ist das JSON-Objekt aus .env.sample.
       #

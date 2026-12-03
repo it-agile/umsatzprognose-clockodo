@@ -10,16 +10,14 @@ Abhängigkeits-/Python-Verwaltung ausschließlich über **uv** (Python 3.13, sie
 `.python-version`). Kein `pip install`, kein manuelles venv. Colab läuft auf 3.13.
 
 ```bash
-uv sync --extra notebook              # Umgebung herstellen
+uv sync --extra dev --extra web       # Umgebung herstellen
 git config core.hooksPath .githooks   # einmalig: Pre-Commit-Hook aktivieren (siehe unten)
 uv run pytest                         # alle Tests
 uv run pytest <pfad>::<test>          # ein Test
 uv run ruff check .                   # Lint
 uv run ruff format .                  # Formatierung
-uv run jupyter lab                    # Notebooks lokal
 just check                            # lokaler Gesamtlauf, nur Py 3.13: Tests, ruff, mypy, ty (`just` listet alle Rezepte)
 uvx tox                               # Tests Py 3.12-3.15 + Coverage + Lint in einem Kommando (Matrix praktisch nur in der CI)
-uvx tox -e jupyter                    # Notebooks mit --autoreload
 uvx tox -e web                        # Web-Frontend lokal (siehe „Web-Frontend")
 uv sync --extra bericht && uv run python scripts/diagramme_exportieren.py   # Diagramme als PNG
 ```
@@ -27,8 +25,8 @@ uv sync --extra bericht && uv run python scripts/diagramme_exportieren.py   # Di
 `tox` läuft über `uvx`, ist keine Projektabhängigkeit (`[tool.tox]` in `pyproject.toml`;
 `tox`/`tox-uv` stehen dort unter `requires`, nicht in `[build-system]`, und werden von
 `uvx tox` selbst nachgeladen). Das `justfile` ist nur eine dünne Hülle um `uvx tox`.
-`env_list` (`py312`, `py313`, `py314`, `py315`, `coverage`, `ruff`, `mypy`, `mypy-notebooks`, `ty`)
-läuft bei `uvx tox` ohne weitere Angabe; `jupyter`, `web` nur mit `-e <name>`.
+`env_list` (`py312`, `py313`, `py314`, `py315`, `coverage`, `ruff`, `mypy`, `ty`)
+läuft bei `uvx tox` ohne weitere Angabe; `web` nur mit `-e <name>`.
 
 Werkzeugkonfiguration (ruff, mypy, ty, pytest, coverage, tox) steht zentral in
 `pyproject.toml` (`[tool.*]`), nicht in eigenen Dateien – außer ein Werkzeug unterstützt
@@ -113,13 +111,12 @@ darf es importieren): Umgebungserkennung (`in_colab()`), Env-Variablen/Colab-Sec
 - `kosten/` – nur dieses Paket weiß vom Tabellenblatt der Kostenprognose. `kosten.py`
   (`KostenRepository`).
 - `darstellung/` – einziger Ort mit plotly (`diagramme.py`, `gestaltung.py`) und pandas
-  (`tabellen.py`); `dashboard.py` mit Fassade `Dashboard` (von Notebooks/Webapp genutzt);
+  (`tabellen.py`); `dashboard.py` mit Fassade `Dashboard` (von Webapp und Skripten genutzt);
   `kurzarbeit.py` (Text-Berichte, unabhängig von `Dashboard`).
 - `tests/` – gespiegelt nach den sechs Bausteinen + `darstellung/`/`util/`/`webapp/`;
   `conftest.py` (gemeinsame Fixtures/Helfer) und `test_pre_commit_hook.py` bleiben direkt
   in `tests/`. Jeder Unterordner trägt ein leeres `__init__.py` (verhindert
   Modulnamen-Kollisionen gleichnamiger Testdateien).
-- `notebooks/` – siehe unten.
 - `spec/` – `spec-umsatzprognose-clockodo-modul.md` (Bestand), `spec-schulungsanmeldungen.md`,
   `spec-kosten.md`, `spec-kurzarbeit.md`, `clocodo-api.yaml` (OpenAPI der Clockodo-API).
 
@@ -141,7 +138,7 @@ darf es importieren): Umgebungserkennung (`in_colab()`), Env-Variablen/Colab-Sec
   Person, einmal nach Monat).
 - Öffentliche Einstiege sind gewöhnliche Funktionen: `Dashboard.laden()`/
   `BestandRepository.laden()` legen `synchron()` um die Coroutine (führt sie in eigenem
-  Thread/Loop aus – mehr als `asyncio.run`, weil in Colab/Jupyter schon ein Loop läuft).
+  Thread/Loop aus – mehr als `asyncio.run`, weil z. B. in Jupyter/Colab schon ein Loop läuft).
   Wer selbst in einem Loop steht, ruft `laden_async()` direkt.
 - Nebenläufigkeitsprimitive gehören nicht an ein langlebiges Objekt: `gleichzeitig()`
   erzeugt seine Sperre je Aufruf, bricht bei Fehler die übrigen Abrufe ab.
@@ -155,37 +152,20 @@ darf es importieren): Umgebungserkennung (`in_colab()`), Env-Variablen/Colab-Sec
   und einen frisch geholten Teil; `entrygroups_zusammenfuehren()` fügt beide zusammen.
   Abgelegt außerhalb des Repositories in `~/.cache/umsatzprognose-clockodo/`.
 
-### Notebooks
-
-Zielwerkzeug Google Colab; Notebook-Layer dünn, Rechenlogik im Paket. Gemeinsame
-Ladelogik in `notebooks/setup.py` (`setup.dashboard(stichtag=…, horizont_monate=…,
-auslastung_monate=…)`, merkt sich das Ergebnis je Kernel) – bewusst ein importierbares
-`.py`-Modul statt einer geteilten `.ipynb` mit `%run`, damit ruff/mypy den Code sehen.
-
-- `00_datencheck.ipynb` – Umsatzprognose/Gewinn-Verlust im Überblick, rein lesend.
-- `01_dashboard.ipynb` – für Fachexperten, ein `Dashboard`-Aufruf je Zelle.
-- `02_technik_pruefung.ipynb` – für die Entwicklung: Prüfsummen, Aufteilungsschlüssel,
-  offene Fragen (`ENTSCHEIDEN`-Abschnitte).
-- `03_schulungsanmeldungen.ipynb` – unabhängig vom Bestand, Anmeldungsverlauf
-  (`setup.anmeldungsverlauf()`); Kategorie-Zuordnung aus `SCHULUNGEN_KATEGORIEN`.
-- `04_kurzarbeit.ipynb` – unabhängig vom Bestand, Baustein Kurzarbeitsbereitschaft
-  (`setup.kurzarbeit_rohdaten()`); ignoriert `KURZARBEIT_AKTIV` bewusst.
-
 ### Web-Frontend
 
-`webapp/` ist ein zweites, gehostetes Frontend neben den Notebooks, ohne eigene
+`webapp/` ist das gehostete Frontend (die frühere Notebook-Schicht ist entfernt), ohne eigene
 Fachlogik oder Benutzerverwaltung – alle Besuchenden sehen denselben, periodisch
 aktualisierten Stand. Serverseitig gerendert: FastAPI + Jinja2 (`app.py`,
 `templates/`), Plotly-Figuren/pandas-Tabellen unverändert per `to_html()` eingebettet.
 `plotly.js` wird lokal aus dem installierten Paket ausgeliefert (kein CDN) – einzige
 Ausnahme von „nur `darstellung/` nutzt plotly".
 
-Vier Seiten, je Inhalt einer Notebook-Zelle: `/` (≈ `00_datencheck`), `/dashboard`
-(≈ `01_dashboard`, plus Regler für den Anteil fakturierbarer Arbeit in der Simulation,
-siehe Rechenkern), `/schulungen` (≈ `03_schulungsanmeldungen`, plus Mehrfach-Filter und
-Kategorie-Drilldown „Schulungsdetails" – Details in `app.py`/`schulungen.html`),
-`/kurzarbeit` (≈ `04_kurzarbeit`, eigener `KurzarbeitCache`, hinter Feature-Flag
-`KURZARBEIT_AKTIV`).
+Vier Seiten: `/` (Datencheck), `/dashboard` (mit Reglern für den Anteil fakturierbarer
+Arbeit in der Simulation, siehe Rechenkern), `/schulungen` (Anmeldungsverlauf mit
+Mehrfach-Filter und Kategorie-Drilldown „Schulungsdetails" – Details in
+`app.py`/`schulungen.html`; hinter Feature-Flag `SCHULUNGEN_AKTIV`), `/kurzarbeit`
+(eigener `KurzarbeitCache`, hinter Feature-Flag `KURZARBEIT_AKTIV`).
 
 URL-Parameter als kuratierte Dropdowns (`typing.Literal`, Optionsliste über
 `typing.get_args()`): `horizont_monate` (3-6 Monate, auf `/`+`/dashboard`),
@@ -254,13 +234,9 @@ Anzahlen, IDs, Kunden-/Projekt-/Personennamen) gehören in keine Datei dieses
 des Verhaltens (Envelope, Feldnamen, Typen, Grenzen); Testfixtures mit frei erfundenen
 IDs/Namen/Beträgen.
 
-Notebooks werden ohne Zellausgaben und mit eingeklappten Code-Zellen committet,
-durchgesetzt vom Pre-Commit-Hook `.githooks/pre-commit` (`scripts/notebook_ausgaben.py`:
-entfernt Ausgaben, klappt Code-Zellen ohne `metadata.jupyter.source_hidden` ein).
-`scripts/notebooks_formatieren.py` macht dieselbe Bereinigung unabhängig vom Commit.
-Derselbe Hook formatiert staged `.py`-Dateien mit `ruff format` und bricht den ersten
-Commit-Versuch ab, damit Bereinigung/Formatierung sichtbar bleibt. Aktivierung pro
-Klon: `git config core.hooksPath .githooks`.
+Der Pre-Commit-Hook `.githooks/pre-commit` formatiert staged `.py`-Dateien mit
+`ruff format` und bricht den ersten Commit-Versuch ab, damit die Formatierung sichtbar
+bleibt. Aktivierung pro Klon: `git config core.hooksPath .githooks`.
 
 ## Was das Modul fachlich tut
 
@@ -287,8 +263,8 @@ Additiv daneben:
   (Schwellenwerte: Quote kurzarbeitsfähiger Personen ≥30 %, Anteil interner Arbeit je
   Person ≥24 %, Überstundenstand <14 Std. – siehe `domaene.kurzarbeit.Schwellenwerte`).
   Rollenzuordnung aus `KURZARBEIT_ROLLENZUORDNUNG`. Hinter Feature-Flag
-  `KURZARBEIT_AKTIV` (Standard aus) an allen Konsumenten außer dem eigenen Notebook und
-  der eigenen Datenquelle.
+  `KURZARBEIT_AKTIV` (Standard aus) an allen Konsumenten außer der eigenen
+  Datenquelle.
 
 ## Rechenkern (Monte Carlo, Standard 10.000 Läufe)
 
@@ -344,8 +320,7 @@ erzwingt einen festen Wert (Modus „Pauschal" mit Regler-Wert); ein
 `fakturierbare_arbeit_ziehung`-Objekt ersetzt die Pauschale durch eine je Lauf gezogene
 Verteilung (Modus „Weibull"/„Gauss"). `Bestand.simulieren()` kennt diese Automatik
 nicht (alte Standardwerte `0.0`/`None`) – lebt bewusst nur in `Dashboard.simuliere()`,
-das die Auslastungsmonate hält. In den Notebooks dieselbe Wahl über zwei Variablen vor
-„Simulation ausführen" statt eines Dropdowns.
+das die Auslastungsmonate hält.
 
 ## Projekte ohne Budget
 

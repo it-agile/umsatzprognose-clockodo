@@ -2275,7 +2275,7 @@ def test_dashboard_ladebericht_zeigt_nur_stand_ohne_dauer_je_repository():
 def test_dashboard_schritt_berichte_rekonstruiert_dieselben_vier_zeilen():
     """``schritt_berichte()`` liefert dieselben Zeilen wie ``fortschritt`` waehrend eines
     Ladevorgangs, aus einem schon fertig geladenen Dashboard - fuer einen Aufrufer, der
-    ohne neuen Ladevorgang trotzdem berichten will (siehe ``notebooks/setup.py``)."""
+    ohne neuen Ladevorgang trotzdem berichten will."""
     ladedauern = Ladedauern(
         bestand=timedelta(seconds=95),
         schulungsplan=timedelta(seconds=2),

@@ -3,9 +3,9 @@
 **Warum ueberhaupt ein eigener Cache, obwohl es schon ``clockodo/cache.py`` gibt.**
 Jener Cache betrifft nur die rohe Clockodo-Vollhistorie; hier geht es um die
 *fertigen* Objekte - ein ``Dashboard`` samt Monte-Carlo-Simulation, bzw. einen
-``Anmeldungsverlauf``. ``notebooks/setup.py`` haelt sie in Modulvariablen je Kernel -
-ein Webserver bedient dagegen mehrere gleichzeitige Anfragen aus demselben Prozess,
-ohne Kernel-Grenze dazwischen. Ein Neuladen je Anfrage waere sowohl wegen des Abrufs
+``Anmeldungsverlauf``. Ein Webserver bedient dagegen mehrere gleichzeitige Anfragen
+aus demselben Prozess, ohne Kernel-Grenze dazwischen. Ein Neuladen je Anfrage waere
+sowohl wegen des Abrufs
 als auch wegen der Simulation selbst zu langsam; stattdessen sehen alle Besucher
 denselben, periodisch aktualisierten Stand - es gibt ohnehin keine Benutzertrennung
 (siehe Moduldocstring von :mod:`umsatzprognose.webapp`).
@@ -16,7 +16,7 @@ fuer denselben Schluessel loesen keinen zweiten Ladevorgang aus). :mod:`.app` ze
 waehrend eines laufenden Hintergrund-Ladevorgangs eine "Daten werden geladen"-Seite,
 statt die Anfrage bis zum fertigen Ergebnis zu blockieren. ``fortschritt()`` liefert
 dabei die bisher gemeldeten Statuszeilen desselben ``fortschritt``-Callbacks wie in
-den Notebooks (siehe ``notebooks/setup.py``) - die Ladeseite zeigt sie an und holt
+den CLI-Scripts - die Ladeseite zeigt sie an und holt
 sie sich per Meta-Refresh alle paar Sekunden erneut, es gibt (anders als dort) keinen
 dauerhaft offenen Kanal zum Browser, ueber den sie live nachgeschoben werden koennten.
 
@@ -85,7 +85,7 @@ def standard_ttl_sekunden() -> int:
 
 
 # Dieselben fuenf fertigen Statuszeilen wie in scripts/wochenbericht.py/
-# scripts/diagramme_exportieren.py/notebooks/setup.py (dort ``_ABSCHLUSS_MUSTER``) -
+# scripts/diagramme_exportieren.py -
 # nur sie werden an die Ladeseite durchgereicht, nicht die Zwischenschritte dazwischen
 # (Bestands fuenf gleichzeitige Zweige, Kostenplans Jahr-fuer-Jahr-Meldungen,
 # Verlaufscache-Meldungen). CLI/Notebooks fangen diese Zwischenschritte ueber einen

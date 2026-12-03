@@ -1,7 +1,7 @@
 [project]
 name = "umsatzprognose-clockodo"
 version = "0.1.0"
-description = "Rollierende Umsatzprognose aus Clockodo-Projekten mit Schulungsanmeldungen und Kostenprognose aus Google Sheets, als Jupyter/Colab-Dashboard."
+description = "Rollierende Umsatzprognose aus Clockodo-Projekten mit Schulungsanmeldungen und Kostenprognose aus Google Sheets, mit Web-Frontend."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -29,14 +29,6 @@ pytest = [
 ruff = [
     "ruff>=0.8",
 ]
-
-notebook = [
-    "ipykernel>=6.29",
-    "ipywidgets>=8.1",
-    "jupyterlab>=4.2",
-    "nbformat>=4.2",
-    "tqdm>=4.66",
-]
 dev = [
     "umsatzprognose-clockodo[kaleido]",
     "umsatzprognose-clockodo[pytest]",
@@ -60,7 +52,6 @@ coverage = [
 ]
 mypy = [
     "mypy>=1.13",
-    "nbqa>=1.9",
     "pandas-stubs~=3.0.5",
 ]
 ty = [
@@ -76,7 +67,7 @@ packages = ["src/umsatzprognose"]
 
 [tool.tox]
 requires = [ "tox>=4.60", "tox-uv>=1.36" ]
-env_list = [ "ruff", "ty", "mypy", "mypy-notebooks", "py312", "py313", "py314", "py315", "coverage" ]
+env_list = [ "ruff", "ty", "mypy", "py312", "py313", "py314", "py315", "coverage" ]
 use_develop = true
 
 [tool.tox.env_run_base]
@@ -99,27 +90,17 @@ commands = [
 [tool.tox.env.ruff]
 extras = [ "ruff" ]
 allowlist_externals = [ "ruff" ]
-commands = [[ "ruff", "check", { replace = "posargs", default = ["src", "tests", "notebooks", "scripts"], extend = true }]]
+commands = [[ "ruff", "check", { replace = "posargs", default = ["src", "tests", "scripts"], extend = true }]]
 
 [tool.tox.env.mypy]
 extras = [ "mypy", "web", "bericht" ]
 allowlist_externals = [ "mypy" ]
 commands = [[ "mypy", { replace = "posargs", default = ["src", "tests", "scripts"], extend = true }]]
 
-[tool.tox.env.mypy-notebooks]
-extras = [ "mypy", "notebook" ]
-allowlist_externals = [ "nbqa" ]
-commands = [[ "nbqa", "mypy", { replace = "posargs", default = ["notebooks"], extend = true }]]
-
 [tool.tox.env.ty]
-extras = [ { replace = "ref", of = ["tool", "tox", "env_run_base", "extras"], extend = true }, "notebook" ]
+extras = [ { replace = "ref", of = ["tool", "tox", "env_run_base", "extras"], extend = true } ]
 allowlist_externals = [ "ty" ]
-commands = [[ "ty", "check", { replace = "posargs", default = ["src", "tests", "scripts", "notebooks"], extend = true } ]]
-
-[tool.tox.env.jupyter]
-extras = [ "notebook" ]
-allowlist_externals = [ "jupyter" ]
-commands = [[ "jupyter", { replace = "posargs", default = ["lab", "--autoreload"], extend = true } ]]
+commands = [[ "ty", "check", { replace = "posargs", default = ["src", "tests", "scripts"], extend = true } ]]
 
 [tool.tox.env.web]
 extras = [ "web" ]
@@ -128,7 +109,7 @@ commands = [[ "uvicorn", { replace = "posargs", default = ["umsatzprognose.webap
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "notebooks", "scripts"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = [
@@ -151,8 +132,6 @@ mccabe.max-complexity = 10
 allowed-confusables = ["σ", "μ", "λ"]
 
 [tool.ruff.lint.per-file-ignores]
-"*.ipynb" = ["ANN", "E402"]
-"notebooks/setup.py" = ["ANN", "PLW0603"]
 "scripts/*" = ["ANN", "INP"]
 "tests/*" = ["ANN", "ARG", "SLF001"]
 
@@ -185,7 +164,7 @@ disallow_untyped_defs = true
 disallow_incomplete_defs = true
 
 [tool.ty.environment]
-extra-paths = ["scripts", "notebooks"]
+extra-paths = ["scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

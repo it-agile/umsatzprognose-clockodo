@@ -17,7 +17,7 @@ unveraendert importierbar (siehe ``clockodo/fortschritt.py``), damit bestehender
 nicht angepasst werden muss.
 
 Kein eigenes Wissen ueber ``tqdm`` oder eine sonstige Darstellung - das entscheidet
-ausschliesslich der Aufrufer (siehe ``notebooks/setup.py``,
+ausschliesslich der Aufrufer (siehe
 ``scripts/diagramme_exportieren.py``).
 """
 

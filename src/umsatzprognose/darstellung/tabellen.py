@@ -268,7 +268,7 @@ def anmeldungstabelle(verlauf: Anmeldungsverlauf, kategorien: Kategorisierung) -
     """Teilnehmendenzahl je Kategorie und Monat, mit einer Summenspalte je Kategorie und
     einer abschliessenden Gesamt-Zeile je Monat - der Drilldown hinter der Gesamtzahl
     aus :func:`~umsatzprognose.darstellung.diagramme.anmeldungsverlauf`, fuer die
-    statische Notebook-Ansicht (``notebooks/03_schulungsanmeldungen.ipynb``). Die
+    statische Ansicht (Skript-Export). Die
     Webapp zeigt denselben Drilldown stattdessen interaktiv und feiner aufgeschluesselt
     (siehe :meth:`~umsatzprognose.domaene.anmeldung.Anmeldungsverlauf.
     gliederung_je_kategorie` und ``webapp/templates/schulungen.html``).
@@ -278,7 +278,7 @@ def anmeldungstabelle(verlauf: Anmeldungsverlauf, kategorien: Kategorisierung) -
 
     ``kategorien`` bildet Kategoriename auf die zugehoerigen Schulungstypen ab (siehe
     Moduldocstring von :mod:`umsatzprognose.domaene.anmeldung`) - typischerweise eine
-    im Notebook/Skript gepflegte, frei aenderbare Zuordnung, keine Konstante dieser
+    im Skript gepflegte, frei aenderbare Zuordnung, keine Konstante dieser
     Funktion. Die Zeilen ergeben sich aus den uebergebenen Kategorien (in ihrer
     Reihenfolge, plus ``KATEGORIE_SONSTIGE`` am Ende) statt einer festen Konstante.
     """

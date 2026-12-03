@@ -17,9 +17,5 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 
-# Notebooks
-.ipynb_checkpoints/
-tmp.ipynb
-
 # Export
 /diagramme/

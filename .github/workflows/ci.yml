@@ -37,14 +37,6 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uvx --with tox-uv tox -e mypy
 
-  mypy-notebooks:
-    name: mypy (Notebooks)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-      - run: uvx --with tox-uv tox -e mypy-notebooks
-
   ty:
     name: ty
     runs-on: ubuntu-latest

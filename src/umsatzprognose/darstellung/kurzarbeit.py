@@ -4,9 +4,7 @@ Eigenstaendig neben :mod:`~umsatzprognose.darstellung.diagramme` (dort
 ``kurzarbeit_grafik``) - unabhaengig von
 :class:`~umsatzprognose.darstellung.dashboard.Dashboard`, wie der ganze Baustein
 Kurzarbeitsbereitschaft.
-Fasst den Notebook-Code aus ``notebooks/04_kurzarbeit.ipynb`` (Tabellen- und
-Hinweisausgabe) in zwei aufrufbare Funktionen zusammen, statt ihn im Notebook zu
-wiederholen.
+Stellt die Tabellen- und Hinweisausgabe in zwei aufrufbaren Funktionen bereit.
 """
 
 from __future__ import annotations
@@ -77,7 +75,7 @@ def kurzarbeit_bericht(
     Dieselbe (nicht wertende) Farbfamilie wie die Grafik
     (:func:`~.diagramme.kurzarbeit_grafik`) und die Webapp-Seite
     (``.status-erfuellt``/``.status-nicht-erfuellt`` in ``basis.html``), hier als
-    ANSI-Truecolor-Code für Terminal-/Notebook-Ausgabe. ``mit_farbe=False`` liefert
+    ANSI-Truecolor-Code für Terminalausgabe. ``mit_farbe=False`` liefert
     reinen Text ohne ANSI-Codes, etwa für ein Ziel ohne Terminalfarben.
     """
     monate = sorted(ergebnisse)

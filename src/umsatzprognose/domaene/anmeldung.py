@@ -33,8 +33,8 @@ veraltete/unvollstaendige Zuordnung eher auf und stoert weniger als im Diagramm.
 Schulungstypen, keine Stichwortsuche - Zertifizierungen laufen ueberwiegend ueber
 Kuerzel (``"CSM"``, ``"KSD"``, ...), nicht ueber ausgeschriebene Woerter wie
 "Scrum"/"Kanban". Die Zuordnung selbst ist bewusst **keine Konstante dieses Moduls**,
-sondern wird als Parameter uebergeben (typischerweise eine im Notebook/Skript
-gepflegte ``dict[str, list[str]]``, siehe ``notebooks/03_schulungsanmeldungen.ipynb``)
+sondern wird als Parameter uebergeben (typischerweise eine in Webapp/Skript
+gepflegte ``dict[str, list[str]]``, siehe ``webapp/app.py``)
 - welche Kategorien es gibt und welche Schulungstypen dazuzaehlen, ist reine
 Konfiguration, keine Fachlogik. Ein Schulungstyp, der in keiner Kategorie auftaucht,
 faellt auf :data:`KATEGORIE_SONSTIGE` zurueck. Der Nachschlag laeuft dabei ueber den
@@ -79,7 +79,7 @@ KATEGORIE_SONSTIGE = "Sonstige"
 # rollierend die letzten STANDARD_MONATE_RUECKBLICK abgeschlossenen Kalendermonate plus
 # der Stichtagsmonat selbst, plus STANDARD_MONATE_VORSCHAU bereits terminierte kommende
 # Monate. Von der Standardansicht von webapp/app.py (Route /schulungen) importiert;
-# notebooks/03_schulungsanmeldungen.ipynb und die scripts/ duplizieren dieselben Werte
+# die scripts/ duplizieren dieselben Werte
 # bewusst als eigene Literale statt zu importieren (siehe dortige Kommentare) -
 # scripts/ ist kein Teil des installierten Pakets, das Notebook eine dünne, direkt
 # editierbare Schicht.

@@ -14,8 +14,7 @@ Maßgeblich sind die Spezifikationen:
 (Baustein Schulungsanmeldungen) und
 [`spec/spec-kurzarbeit.md`](spec/spec-kurzarbeit.md) (Baustein Kurzarbeitsbereitschaft
 – rückblickend je Monat, ob die Organisation die Voraussetzungen für Kurzarbeit erfüllt
-hätte; unabhängig vom Umsatz, siehe `notebooks/04_kurzarbeit.ipynb` und `/kurzarbeit`
-im Web-Frontend).
+hätte; unabhängig vom Umsatz, siehe `/kurzarbeit` im Web-Frontend).
 
 ## Stand
 
@@ -32,13 +31,12 @@ Voraussetzung ist [uv](https://docs.astral.sh/uv/); die Python-Version ist über
 `.python-version` auf 3.13 festgelegt.
 
 ```bash
-uv sync --extra notebook
+uv sync --extra dev --extra web
 git config core.hooksPath .githooks
 ```
 
 Der zweite Befehl aktiviert einmalig pro Klon den Pre-Commit-Hook (`.githooks/`), der
-Zellausgaben aus Notebooks entfernt, bevor sie committet werden – das Repository ist
-öffentlich, Notebook-Ausgaben könnten reale Geschäftsdaten enthalten.
+staged Python-Dateien mit `ruff format` formatiert.
 
 Zugangsdaten aus `.env.sample` nach `.env` kopieren und ausfüllen. Den API-Key findet
 jede Person in Clockodo unter „Persönliche Daten“. Für den Baustein Schulungsanmeldungen
@@ -85,13 +83,8 @@ dashboard = Dashboard.laden()
 dashboard.umsatzverlauf()
 ```
 
-Zielwerkzeug ist laut Spezifikation ein Notebook in Google Colab:
-
-- `notebooks/01_dashboard.ipynb` – für Fachexperten, ein Aufruf je Zelle.
-- `notebooks/02_technik_pruefung.ipynb` – für die Entwicklung.
-
-Beide beginnen mit einer nur in Colab wirksamen Installationszelle, die das Paket direkt
-aus GitHub installiert. Die Zugangsdaten liegen dort als Colab-Secrets, lokal in `.env`.
+Das Web-Frontend startet mit `uvx tox -e web`.
+Die Zugangsdaten liegen lokal in `.env`.
 
 ## Kommandos
 
@@ -99,11 +92,9 @@ aus GitHub installiert. Die Zugangsdaten liegen dort als Colab-Secrets, lokal in
 uv run pytest                  # Tests
 uv run ruff check .            # Lint
 uv run ruff format .           # Formatierung
-uv run jupyter lab             # Notebooks lokal
 just check                     # lokaler Gesamtlauf mit Python 3.13: Tests, ruff, mypy, ty (`just` listet alle Rezepte)
 uvx tox                        # Tests unter Python 3.12-3.15 + Coverage + Lint, ein Kommando (Matrix: sonst nur CI)
-uvx tox -e jupyter             # Notebooks starten (wie uv run jupyter lab, mit --autoreload)
-uvx tox -r -e jupyter -- execute notebooks/01_dashboard.ipynb --output tmp.ipynb # Notebook ausführen und Output in tmp.ipynb schreiben
+uvx tox -e web                 # Web-Frontend lokal starten
 uv sync --extra bericht && uv run python scripts/diagramme_exportieren.py     # Dashboard-Diagramme als PNG exportieren (--help für Optionen)
 ```
 
@@ -149,6 +140,6 @@ darstellung  ──►  domaene  ◄──  clockodo
   OAuth-Client-ID statt Service-Account) und das Repository, das ein Tabellenblatt je
   Jahr in einen `Schulungsplan` abbildet.
 - `src/umsatzprognose/darstellung/` – Diagramme (plotly), Tabellen (pandas) und die
-  Fassade `Dashboard`, die die Notebooks benutzen.
+  Fassade `Dashboard`, die Webapp und Skripte benutzen.
 - `tests/` – pytest.
 - `spec/` – Spezifikationen und die Clockodo-OpenAPI-Beschreibung.

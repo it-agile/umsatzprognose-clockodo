@@ -238,9 +238,9 @@ def anzahl_ladeschritte(stichtag: date, anzahl_monate: int) -> int:
     vorkommendem Kalenderjahr (meist eins, zwei bei einem Jahreswechsel im Horizont).
 
     Vorab berechenbar, ohne selbst zu laden - fuer eine Fortschrittsanzeige mit
-    bekanntem ``total`` statt eines unbestimmten Spinners (siehe ``notebooks/setup.py``,
-    Funktion ``kurzarbeit_rohdaten``). Nicht dagegen ueber die Anzahl ``anzahl_monate``
-    selbst: die fuenf festen Zweige laufen unabhaengig davon genau einmal, und die
+    bekanntem ``total`` statt eines unbestimmten Spinners.
+    Nicht dagegen ueber die Anzahl ``anzahl_monate`` selbst:
+    die fuenf festen Zweige laufen unabhaengig davon genau einmal, und die
     Monate selbst werden nie einzeln, sondern immer als ganzes Zeitfenster je
     Endpunkt abgerufen - ein Fortschritt "X von Y Monaten" haette also keine
     Entsprechung im tatsaechlichen Ladevorgang.

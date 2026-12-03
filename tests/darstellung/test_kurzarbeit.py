@@ -1,4 +1,4 @@
-"""Tests fuer darstellung.kurzarbeit - die Text-Berichte, aus notebooks/04_kurzarbeit.ipynb
+"""Tests fuer darstellung.kurzarbeit - die Text-Berichte, aus einem frueheren Notebook
 in die Darstellungsschicht verschoben."""
 
 from __future__ import annotations

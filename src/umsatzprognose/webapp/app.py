@@ -1,17 +1,17 @@
-"""FastAPI-Anwendung - das zweite Frontend neben den Notebooks.
+"""FastAPI-Anwendung - das Web-Frontend.
 
 Serverseitig gerendert statt als eigene JS-Anwendung: die vorhandenen
 Plotly-Figuren aus :mod:`umsatzprognose.darstellung.diagramme` und die
 pandas-Tabellen aus :mod:`umsatzprognose.darstellung.tabellen` lassen sich
 unveraendert per ``to_html()`` einbetten, ohne eine eigene JSON-API und einen
 eigenen Client-Baustein zu brauchen. Siehe Moduldocstring von
-:mod:`umsatzprognose.webapp` fuer die Abgrenzung zu den Notebooks.
+:mod:`umsatzprognose.webapp`.
 
-Drei Seiten, je mit dem Inhalt einer Notebook-Zelle statt mit einer eigenen Auswahl:
+Seiten:
 
-- ``/`` deckt sich mit ``notebooks/00_datencheck.ipynb`` - Gewinn/Verlust je Monat,
+- ``/`` (Datencheck): Gewinn/Verlust je Monat,
   Gewinn/Verlust je Jahr, kumulierte Umsatzrendite je Jahr.
-- ``/dashboard`` deckt sich mit ``notebooks/01_dashboard.ipynb`` - Umsatzverlauf,
+- ``/dashboard``: Umsatzverlauf,
   die zugehoerige Monatstabelle, offenes Auftragsvolumen je Projekt, dazu zusaetzlich
   der Anteil fakturierbarer Arbeit je Monat
   (:meth:`Dashboard.anteil_fakturierbarer_arbeit`, reine Vergangenheitsbetrachtung)
@@ -21,11 +21,11 @@ Drei Seiten, je mit dem Inhalt einer Notebook-Zelle statt mit einer eigenen Ausw
   Anteil waehlen laesst: "Pauschal" (Standard, ein fester Wert, vorbelegt mit dem
   historischen Durchschnitt), "Weibull" und "Gauss" (parametrisch, mit aus der Historie
   per Momentenmethode vorbelegten Parametern, siehe :func:`_interne_arbeit_regler_werte`).
-- ``/schulungen`` deckt sich mit ``notebooks/03_schulungsanmeldungen.ipynb`` - der
+- ``/schulungen``: der
   Anmeldungsverlauf oeffentlicher Schulungen.
 
-**Parameter der Notebook-Ladezellen sind hier URL-Parameter, waehlbar ueber ein
-Dropdown** statt Notebook-Variablen (``stichtag`` bleibt bewusst aussen vor - anders
+**Die Ladeparameter sind URL-Parameter, waehlbar ueber ein
+Dropdown** (``stichtag`` bleibt bewusst aussen vor - anders
 als die anderen gibt es dafuer keinen sinnvollen Standard fuer alle Besuchenden
 gleichzeitig): ``horizont_monate`` (Prognosehorizont, auf ``/`` und ``/dashboard``,
 weil beide denselben geladenen :class:`Dashboard` zeigen; Optionen
@@ -135,8 +135,7 @@ from umsatzprognose.schulungen import kategorien_automatisch, schulungen_aktiv
 
 from .cache import AnmeldungsverlaufCache, DashboardCache, KurzarbeitCache
 
-# Deckt sich mit derselben Notebook-Zelle ("projekte_ohne_auftragsvolumen" in
-# notebooks/01_dashboard.ipynb) - dort ein fester Wert, hier per Slider einstellbar
+# Anzahl der Projekte ohne Budget im Restvolumen-Diagramm, per Slider einstellbar
 # (siehe RestvolumenTop unten). Kein statisches "le=": das sinnvolle Maximum (Anzahl
 # Projekte ohne Budget, siehe dashboard_seite()) haengt vom geladenen Bestand ab.
 STANDARD_RESTVOLUMEN_TOP = 20
@@ -694,7 +693,7 @@ def _ladeseite(
 
     ``fortschritt`` zeigt die bisher gemeldeten Statuszeilen des laufenden
     Ladevorgangs (siehe ``DashboardCache.fortschritt``/``AnmeldungsverlaufCache.
-    fortschritt``) - dieselbe Sicht wie in den Notebooks, nur per Meta-Refresh
+    fortschritt``) - per Meta-Refresh
     nachgeholt statt live nachgeschoben (siehe Moduldocstring von ``.cache``).
 
     ``fehler``, sofern angegeben, macht einen zuletzt gescheiterten Ladeversuch
@@ -1142,7 +1141,7 @@ async def uebersicht(
     interne_arbeit_gauss_standardabweichung: InterneArbeitGaussStandardabweichung = None,
     umsatzrendite_fehlerbalken_werte: FehlerbalkenWerte = ("an",),
 ) -> HTMLResponse:
-    """Deckt sich mit notebooks/00_datencheck.ipynb: Gewinn/Verlust und Umsatzrendite."""
+    """Datencheck: Gewinn/Verlust und Umsatzrendite."""
     umsatzrendite_fehlerbalken = "an" in umsatzrendite_fehlerbalken_werte
     horizont_zahl = int(horizont_monate)
     ergebnis = _dashboard_oder_ladeseite(
@@ -1244,7 +1243,7 @@ async def dashboard_seite(
         STANDARD_INTERNE_ARBEIT_VERTEILUNG_MAX_PROZENT
     ),
 ) -> HTMLResponse:
-    """Deckt sich mit notebooks/01_dashboard.ipynb: Umsatzverlauf und offenes Volumen."""
+    """Dashboard: Umsatzverlauf und offenes Volumen."""
     if ohne_budget_filter is None:
         ohne_budget_filter = _standard_ohne_budget_filter()
     horizont_zahl = int(horizont_monate)
@@ -1662,7 +1661,7 @@ async def schulungen(
     zeitraum: SchulungenZeitraum = STANDARD_SCHULUNGEN_ZEITRAUM,
     trendlinien_werte: OptionaleTrendlinienWerte = None,
 ) -> HTMLResponse:
-    """Deckt sich mit notebooks/03_schulungsanmeldungen.ipynb: der Anmeldungsverlauf.
+    """Der Anmeldungsverlauf oeffentlicher Schulungen.
 
     Liefert 404, solange die Seite per :data:`_SCHULUNGEN_AKTIV` ausgeschaltet ist -
     dieselbe Bedingung, die auch den Navigationslink verbirgt und das Vorladen unterlaesst.
@@ -1881,7 +1880,7 @@ async def schulungen(
     )
 
 
-# Deckt sich mit MONATSNAMEN in notebooks/04_kurzarbeit.ipynb. Bewusst hier dupliziert
+# Bewusst hier dupliziert
 # statt aus darstellung.umsatzhistorie importiert - der Baustein Kurzarbeit bleibt
 # unabhaengig von pandas/darstellung.
 _KURZARBEIT_MONATSNAMEN = (
@@ -1924,7 +1923,7 @@ async def kurzarbeit(
     ueberstunden_stunden: UeberstundenStunden = STANDARD_UEBERSTUNDEN_STUNDEN,
     quote_organisation_prozent: QuoteOrganisationProzent = STANDARD_QUOTE_ORGANISATION_PROZENT,
 ) -> HTMLResponse:
-    """Deckt sich mit notebooks/04_kurzarbeit.ipynb: die Kurzarbeitsbereitschaft je Monat.
+    """Die Kurzarbeitsbereitschaft je Monat.
 
     Die drei Schwellenwerte sind hier ueber Regler waehlbar -
     reine In-Memory-Neubewertung derselben geladenen Rohdaten (siehe Klassendocstring

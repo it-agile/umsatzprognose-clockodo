@@ -1,6 +1,6 @@
 """Wöchentlicher Slack-Post des Dashboards - Einstieg für die GitHub Action.
 
-Lädt den Bestand wie das Notebook, rendert dieselben Diagramme als PNG (kaleido) und
+Lädt den Bestand, rendert dieselben Diagramme als PNG (kaleido) und
 postet sie in einen Slack-Kanal (Bot-Token, ``chat:write`` und ``files:write``). Kein
 Teil des Pakets: Slack- und Bildexport-Abhängigkeiten gehören nicht in
 ``umsatzprognose`` selbst, siehe ``[project.optional-dependencies.bericht]`` in
@@ -13,9 +13,7 @@ Secrets, siehe .github/workflows/wochenbericht.yml.
 Ein einziger Post ("Wochenbericht Zahlen, Daten, Fakten") trägt eine bewusst schlanke
 Auswahl von Diagrammen/Tabellen als Bilder (siehe ``DIAGRAMM_ERLAEUTERUNGEN``),
 einschließlich der Umsatztabelle und der Projekttabelle als gerendertes Bild statt als
-Text - ein Ausschnitt der Ansichten aus notebooks/01_dashboard.ipynb,
-notebooks/00_datencheck.ipynb, notebooks/02_technik_pruefung.ipynb und
-notebooks/03_schulungsanmeldungen.ipynb. Ein einzelner Slack-API-Aufruf
+Text - ein Ausschnitt der Dashboard-Ansichten. Ein einzelner Slack-API-Aufruf
 (``files_upload_v2`` mit ``file_uploads``) hängt dabei alle Bilder gemeinsam an
 dieselbe Nachricht, statt je Bild eine eigene Unternachricht zu erzeugen.
 
@@ -24,7 +22,7 @@ Projekte ohne Budget wie in der Webapp in die Prognose ein, siehe
 :mod:`umsatzprognose.clockodo.ohne_budget`.
 
 ``WOCHENBERICHT_HORIZONT_MONATE`` ist optional - ohne gesetztes Secret gilt derselbe
-Standardwert wie in den Notebooks (``Dashboard.laden``).
+Standardwert wie in ``Dashboard.laden``.
 
 Mit ``--nur-text`` gibt das Skript nur den Text des Slack-Posts auf der Kommandozeile
 aus, statt ihn zu posten - weder Diagramm-Rendering noch Slack-Zugangsdaten nötig, zum
@@ -167,7 +165,7 @@ HORIZONT_MONATE_VAR = "WOCHENBERICHT_HORIZONT_MONATE"
 STANDARD_HORIZONT_MONATE = 3
 # Begrenzung fuer den Kalenderjahresvergleich (siehe diagrammtitel_und_figuren) - ohne
 # sie zeigt "Kumulierte Umsatzrendite je Jahr" jedes geladene Jahr als eigene Linie und
-# wird mit wachsender Historie unuebersichtlich, anders als in Notebooks/Webapp (dort
+# wird mit wachsender Historie unuebersichtlich, anders als in der Webapp (dort
 # bewusst die gesamte Historie).
 STANDARD_JAHRESVERGLEICH_JAHRE = 3
 
@@ -285,7 +283,7 @@ async def _daten_laden_async(
 # Grafiken") - dieselben Titel wie in diagrammtitel_und_figuren(), hier als
 # Bildunterschriften im Post statt nur als Bild-Titel im Slack-Anhang. Bewusst eine
 # schlanke Auswahl (Kollegen-Feedback: der Bericht sollte schlanker sein als die volle
-# Diagrammauswahl der Notebooks) - Reihenfolge hier bestimmt die Reihenfolge im Post.
+# Diagrammauswahl des Dashboards) - Reihenfolge hier bestimmt die Reihenfolge im Post.
 DIAGRAMM_ERLAEUTERUNGEN: dict[str, str] = {
     "Umsatz je Monat": (
         "Historischer und prognostizierter Umsatz, inklusive Schulungsteilnehmenden "
@@ -397,7 +395,7 @@ def diagrammtitel_und_figuren(
     werden können.
     """
     # mit_beschriftung=True nur hier: ein statischer Bildexport ohne Hover-Tooltip
-    # braucht die Werte als Text, Notebooks und Webapp zeigen sie interaktiv per Hover.
+    # braucht die Werte als Text, die Webapp zeigt sie interaktiv per Hover.
     return [
         ("Umsatz je Monat", dashboard.umsatzverlauf(mit_beschriftung=True)),
         (

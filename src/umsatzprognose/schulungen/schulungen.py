@@ -136,7 +136,7 @@ def kategorien_automatisch() -> Kategorisierung:
     :mod:`umsatzprognose.domaene.anmeldung`) ist reine Konfiguration statt Fachlogik
     und wird deshalb wie :data:`~umsatzprognose.google_sheets.config.SHEET_ID_VAR` zur
     Laufzeit gelesen statt im Repository als Python-Konstante gefuehrt - Webapp und
-    Notebook (``notebooks/03_schulungsanmeldungen.ipynb``) lesen dieselbe Quelle statt
+    Skripte lesen dieselbe Quelle statt
     zwei unabhaengig gepflegte Kopien.
     """
     return kategorien_aus_colab_secrets() if in_colab() else kategorien_aus_umgebung()

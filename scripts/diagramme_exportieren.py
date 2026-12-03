@@ -21,7 +21,7 @@
     uv run python scripts/diagramme_exportieren.py --interne-arbeit-modus gauss \
         --gauss-mittelwert 0.85 --gauss-standardabweichung 0.05
 
-Lädt den Bestand wie die Notebooks (``Dashboard.laden()``) und schreibt dieselben
+Lädt den Bestand (``Dashboard.laden()``) und schreibt dieselben
 Diagramme, die dort gezeigt werden, als Dateien in ein Verzeichnis. PNG- und
 SVG-Export laufen wie im Wochenbericht (``scripts/wochenbericht.py``) über
 ``kaleido`` (``[project.optional-dependencies.bericht]``); HTML kommt ohne
@@ -35,14 +35,14 @@ tabelle_als_grafik` daraus dieselbe Art plotly-Figur wie ein Diagramm, exportier
 über denselben Weg (``exportieren_async()`` unterscheidet nicht zwischen Diagramm- und
 Tabellen-Figuren, beides ist am Ende ein ``go.Figure``).
 
-Der Anmeldungsverlauf und die Anmeldungstabelle (``notebooks/03_schulungsanmeldungen.
-ipynb``) hängen anders als die übrigen Diagramme/Tabellen nicht am ``Dashboard`` der
-Umsatzprognose, sondern laden eigenständig über ``SchulungenRepository`` - deshalb ein
+Der Anmeldungsverlauf und die Anmeldungstabelle hängen anders als die übrigen
+Diagramme/Tabellen nicht am ``Dashboard`` der Umsatzprognose, sondern laden
+eigenständig über ``SchulungenRepository`` - deshalb ein
 eigener Ladepfad (die innere ``_anmeldungsverlauf_laden``-Coroutine in
 :func:`_daten_laden_async`) statt eines Eintrags in
 ``DIAGRAMME_DASHBOARD``/``TABELLEN_DASHBOARD``, nur geladen, wenn eines von beiden
-tatsächlich angefordert ist. Die Kategorie-Zuordnung kommt wie in ``webapp/app.py``/
-``notebooks/03_schulungsanmeldungen.ipynb`` zur Laufzeit über
+tatsächlich angefordert ist. Die Kategorie-Zuordnung kommt wie in ``webapp/app.py``
+zur Laufzeit über
 :func:`~umsatzprognose.schulungen.kategorien_automatisch` (siehe CLAUDE.md) - keine
 eigene, unabhängig gepflegte Kopie hier.
 """
@@ -103,7 +103,7 @@ DIAGRAMM_ANMELDUNGSVERLAUF = "anmeldungsverlauf"
 DIAGRAMM_ANMELDUNGSTABELLE = "anmeldungstabelle"
 
 # Name auf der Kommandozeile -> Dashboard-Methode, die die Figur liefert. Deckt alle
-# Grafik-Methoden aus den drei Bestand-Notebooks ab (siehe deren Zellen), nicht nur die
+# Grafik-Methoden der frueheren Bestand-Notebooks ab, nicht nur die
 # fuenf aus scripts/wochenbericht.py. Der Anmeldungsverlauf steht bewusst nicht hier,
 # siehe Moduldocstring.
 DIAGRAMME_DASHBOARD = {
@@ -545,8 +545,7 @@ def _interne_arbeit_ziehung(
     die beiden Eingaben fuer :meth:`Dashboard.simuliere_async` auf - dieselbe Idee wie
     ``_interne_arbeit_ziehung()``/``_interne_arbeit_regler_werte()`` in
     ``webapp/app.py``, hier bewusst dupliziert statt importiert: ``scripts/`` ist kein
-    Teil des installierten Pakets und haengt nicht von ``webapp/`` ab (siehe
-    Moduldocstring von ``notebooks/setup.py`` fuer dieselbe Ueberlegung).
+    Teil des installierten Pakets und haengt nicht von ``webapp/`` ab.
 
     Fuer "weibull"/"gauss" ohne explizit gesetzte Parameter-Optionen wird per
     Momentenmethode aus der historischen Verteilung geschaetzt (siehe

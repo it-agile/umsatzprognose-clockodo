@@ -7,10 +7,7 @@ Frueher war dieser Code in beiden Scripts dupliziert (siehe Git-Historie) - das 
 wiederholt auseinander (z. B. eine fehlende Ladedauer oder ein abweichender Wortlaut
 bei derselben Meldung in nur einem der beiden Scripts), weil eine Aenderung leicht in
 nur einer der beiden Kopien landete. Beide Scripts liegen im selben Verzeichnis und
-werden immer gemeinsam ausgeliefert (anders als ``notebooks/setup.py`` - das bleibt
-bewusst eine einzelne, eigenstaendige Datei, weil Colab sie einzeln per ``curl``
-nachlaedt, ohne den Rest des Repositories - ein Import von hier waere dort nicht
-verfuegbar).
+werden immer gemeinsam ausgeliefert.
 
 Kein Teil des installierten Pakets, wie die beiden Scripts selbst.
 """
