@@ -197,9 +197,10 @@ async def _daten_laden_async(
     entfallen, statt unnoetig zu laden - nur wenn tatsaechlich Diagramme gebraucht
     werden (nicht bei ``--nur-text``, siehe :func:`main`).
     """
-    namen = ["Bestand", "Schulungsplan", "Kostenplan", "Auslastung", "Simulation"]
+    namen = ["Bestand", "Kostenplan", "Auslastung", "Simulation"]
     if mit_anmeldungsverlauf:
         namen.append("Anmeldungsverlauf")
+    namen.append("Schulungsplan")
     anzeige = Mehrzeilenanzeige(namen)
 
     anmeldungsverlauf_jahre: list[int] = []

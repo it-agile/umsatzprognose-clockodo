@@ -639,9 +639,11 @@ async def _daten_laden_async(
 
     namen = []
     if mit_dashboard:
-        namen += ["Bestand", "Schulungsplan", "Kostenplan", "Auslastung", "Simulation"]
+        namen += ["Bestand", "Kostenplan", "Auslastung", "Simulation"]
     if mit_anmeldungsverlauf:
         namen.append("Anmeldungsverlauf")
+    if mit_dashboard:
+        namen.append("Schulungsplan")
     anzeige = Mehrzeilenanzeige(namen)
 
     async def _dashboard_laden() -> Dashboard | None:
