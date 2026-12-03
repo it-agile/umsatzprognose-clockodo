@@ -194,6 +194,7 @@ def fake_caches(monkeypatch):
     # bisherige Verhalten pruefen - siehe die eigenen Tests weiter unten fuer den
     # ausgeschalteten Fall (KURZARBEIT_AKTIV).
     monkeypatch.setattr(app_modul, "_KURZARBEIT_AKTIV", True)
+    monkeypatch.setattr(app_modul, "_SCHULUNGEN_AKTIV", True)
     return dashboard_cache, anmeldungsverlauf_cache, kurzarbeit_cache
 
 
@@ -2709,6 +2710,37 @@ def test_vorladen_stoesst_kurzarbeit_cache_nicht_an_wenn_ausgeschaltet(fake_cach
         pass
 
     assert kurzarbeit_cache.anstossen_aufrufe == 0
+
+
+def test_navigation_versteckt_schulungen_wenn_ausgeschaltet(fake_caches, monkeypatch):
+    monkeypatch.setattr(app_modul, "_SCHULUNGEN_AKTIV", False)
+    client = TestClient(app_modul.app)
+
+    antwort = client.get("/")
+
+    assert 'href="/schulungen' not in antwort.text
+
+
+def test_schulungen_route_liefert_404_wenn_ausgeschaltet(fake_caches, monkeypatch):
+    monkeypatch.setattr(app_modul, "_SCHULUNGEN_AKTIV", False)
+    client = TestClient(app_modul.app)
+
+    assert client.get("/schulungen").status_code == 404
+
+
+def test_vorladen_stoesst_anmeldungsverlauf_nicht_an_wenn_schulungen_ausgeschaltet(
+    fake_caches,
+    monkeypatch,
+):
+    _, anmeldungsverlauf_cache, _ = fake_caches
+    monkeypatch.setattr(app_modul, "_SCHULUNGEN_AKTIV", False)
+    anstossen = []
+    monkeypatch.setattr(anmeldungsverlauf_cache, "anstossen", lambda: anstossen.append(1))
+
+    with TestClient(app_modul.app):
+        pass
+
+    assert anstossen == []
 
 
 def test_navigationslinks_ohne_query_wenn_alle_parameter_auf_standard():

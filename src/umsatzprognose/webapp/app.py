@@ -131,7 +131,7 @@ from umsatzprognose.domaene import (
 from umsatzprognose.domaene.anmeldung import STANDARD_MONATE_VORSCHAU
 from umsatzprognose.domaene.umsatzhistorie import MONATSNAMEN
 from umsatzprognose.domaene.zahlen import betrag_parsen
-from umsatzprognose.schulungen import kategorien_automatisch
+from umsatzprognose.schulungen import kategorien_automatisch, schulungen_aktiv
 
 from .cache import AnmeldungsverlaufCache, DashboardCache, KurzarbeitCache
 
@@ -486,6 +486,8 @@ _templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 # Einmal beim Import gelesen (siehe umsatzprognose.clockodo.kurzarbeit_aktiv) - steuert
 # Navigation, die /kurzarbeit-Route und das Vorladen unten gemeinsam.
 _KURZARBEIT_AKTIV = kurzarbeit_aktiv()
+# Ebenso fuer /schulungen (SCHULUNGEN_AKTIV, siehe umsatzprognose.schulungen.schulungen_aktiv).
+_SCHULUNGEN_AKTIV = schulungen_aktiv()
 
 
 @asynccontextmanager
@@ -501,7 +503,8 @@ async def _vorladen(_app: FastAPI) -> AsyncGenerator[None]:
         horizont_monate=int(STANDARD_HORIZONT_MONATE),
         auslastung_monate=STANDARD_AUSLASTUNG_MONATE,
     )
-    _anmeldungsverlauf_cache.anstossen()
+    if _SCHULUNGEN_AKTIV:
+        _anmeldungsverlauf_cache.anstossen()
     if _KURZARBEIT_AKTIV:
         _kurzarbeit_cache.anstossen()
     yield
@@ -673,6 +676,7 @@ def _antwort(
             "stichtag": stichtag,
             "anfrage_query": _anfrage_query(request, standardwerte),
             "kurzarbeit_aktiv": _KURZARBEIT_AKTIV,
+            "schulungen_aktiv": _SCHULUNGEN_AKTIV,
             **kontext,
         },
     )
@@ -1660,6 +1664,9 @@ async def schulungen(
 ) -> HTMLResponse:
     """Deckt sich mit notebooks/03_schulungsanmeldungen.ipynb: der Anmeldungsverlauf.
 
+    Liefert 404, solange die Seite per :data:`_SCHULUNGEN_AKTIV` ausgeschaltet ist -
+    dieselbe Bedingung, die auch den Navigationslink verbirgt und das Vorladen unterlaesst.
+
     ``ab_jahr`` filtert den einen geladenen Anmeldungsverlauf nur noch in-memory
     (siehe :class:`~umsatzprognose.webapp.cache.AnmeldungsverlaufCache`) - ein
     engerer Beginn zeigt deshalb sofort ein anderes Ergebnis, ohne neu zu laden. Ohne
@@ -1716,6 +1723,8 @@ async def schulungen(
     Wirkung. Bei nur einem Jahr im Zeitraum liefert das lediglich eine einzelne Linie
     statt eines echten Vergleichs - der Umschalter bleibt trotzdem anwaehlbar.
     """
+    if not _SCHULUNGEN_AKTIV:
+        raise HTTPException(status_code=404)
     schulung_ausgewaehlt = _liste_aus_kommagetrennt(schulung_filter)
     format_ausgewaehlt = _liste_aus_kommagetrennt(format_filter)
     dauer_ausgewaehlt = _liste_aus_kommagetrennt(dauer_filter)

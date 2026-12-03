@@ -14,12 +14,14 @@ import pytest
 
 from conftest import FakeTabellenClient
 from umsatzprognose.schulungen.schulungen import (
+    AKTIV_VAR,
     SchulungenRepository,
     _benoetigte_jahre,
     _jahr_spalte_ermitteln,
     _zeilen_zu_anmeldungen,
     _zeilen_zu_einnahmen,
     _zeilen_zu_terminen,
+    schulungen_aktiv,
 )
 
 KOPFZEILE = ["Schulung", "Jahr", "Monat", "Trainer", "Umsatz gesamt", "Bemerkungen"]
@@ -510,3 +512,13 @@ def test_laden_meldet_unlesbares_neues_sheet_als_hinweis() -> None:
     assert plan.termine == ()
     assert len(plan.abbildungshinweise) == 1
     assert "SCHULUNGEN_SHEET_ID" in plan.abbildungshinweise[0].text
+
+
+def test_schulungen_aktiv_ist_ohne_gesetzte_variable_aus(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(AKTIV_VAR, raising=False)
+    assert schulungen_aktiv(use_dotenv=False) is False
+
+
+def test_schulungen_aktiv_ist_bei_true_an(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(AKTIV_VAR, "true")
+    assert schulungen_aktiv(use_dotenv=False) is True

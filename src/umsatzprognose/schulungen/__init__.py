@@ -15,6 +15,7 @@ from umsatzprognose.schulungen.schulungen import (
     kategorien_aus_umgebung,
     kategorien_automatisch,
     neues_sheet_automatisch,
+    schulungen_aktiv,
 )
 
 __all__ = [
@@ -23,4 +24,5 @@ __all__ = [
     "kategorien_aus_umgebung",
     "kategorien_automatisch",
     "neues_sheet_automatisch",
+    "schulungen_aktiv",
 ]

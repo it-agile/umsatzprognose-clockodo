@@ -441,7 +441,9 @@ Kein Service-Account, nur OAuth-Client-ID: Colab nutzt
 in `.google_oauth_token.json`, gitignored). `KOSTEN_SHEET_IDS` (Jahr→Spreadsheet-ID) und
 `SCHULUNGEN_KATEGORIEN` (Kategorie→Schulungstypen) und optional `SCHULUNGEN_SHEET_ID` (neues Schulungs-Sheet, Blatt „Pivot: Einnahmen ohne Storniert“, ersetzt den Schulungsumsatz ab 01.11.2026 in Datencheck/Dashboard) kommen aus
 Umgebungsvariablen/Colab-Secrets. Ein fehlender/nicht lesbarer Eintrag führt zu einem
-`Hinweis`, nicht zum Fehler.
+`Hinweis`, nicht zum Fehler. `SCHULUNGEN_AKTIV` (Standard aus, wie `KURZARBEIT_AKTIV`) blendet die
+Webapp-Seite `/schulungen` samt Navigation und Vorladen aus (404); der Schulungsumsatz in
+Datencheck/Dashboard bleibt davon unberührt.
 
 **Schulungsanmeldungen**: Tabellenblatt `Öffentliche Schulungen`, Spalten über
 Kopfzeile namentlich zugeordnet. `Umsatz gesamt` über `domaene.zahlen.euro_parsen()`.

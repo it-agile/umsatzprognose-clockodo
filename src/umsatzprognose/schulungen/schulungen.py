@@ -97,7 +97,14 @@ from umsatzprognose.google_sheets import (
     zelle,
     zelle_an,
 )
-from umsatzprognose.util import aus_ordnung, colab_secret, in_colab, ordnung, umgebungsvariable
+from umsatzprognose.util import (
+    aus_ordnung,
+    colab_secret,
+    in_colab,
+    ordnung,
+    umgebungsvariable,
+    umgebungsvariable_bool,
+)
 
 TABELLENBLATT = "Öffentliche Schulungen"
 TABELLENBLATT_EINNAHMEN = "Pivot: Einnahmen ohne Storniert"
@@ -114,6 +121,7 @@ SPALTE_EINNAHMEN = "SUM von Preis"
 
 KATEGORIEN_VAR = "SCHULUNGEN_KATEGORIEN"
 SHEET_ID_VAR = "SCHULUNGEN_SHEET_ID"
+AKTIV_VAR = "SCHULUNGEN_AKTIV"
 
 _umgebungsvariable = partial(umgebungsvariable, fehlerklasse=MissingCredentialsError)
 _colab_secret = partial(colab_secret, fehlerklasse=MissingCredentialsError)
@@ -158,6 +166,16 @@ def _kategorien_aus_json(roh: str) -> Kategorisierung:
     raise MissingCredentialsError(
         f"{KATEGORIEN_VAR} muss ein JSON-Objekt Kategorie -> Liste von Schulungstypen sein.",
     )
+
+
+def schulungen_aktiv(*, use_dotenv: bool = True) -> bool:
+    """Ob die Webapp-Seite Schulungen (:data:`AKTIV_VAR`) sichtbar ist; ungesetzt: nein.
+
+    Wie ``kurzarbeit_aktiv()`` ein bewusster Schalter; lokal wird eine ``.env`` geladen.
+    """
+    if use_dotenv:
+        load_dotenv()
+    return umgebungsvariable_bool(AKTIV_VAR)
 
 
 def neues_sheet_automatisch() -> str | None:
