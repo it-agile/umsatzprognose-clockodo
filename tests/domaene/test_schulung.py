@@ -74,3 +74,16 @@ def test_hinweise_reicht_abbildungshinweise_durch() -> None:
         abbildungshinweise=(abbildung,),
     )
     assert plan.hinweise(HORIZONT) == (abbildung,)
+
+
+def test_anzahl_monate_zaehlt_verschiedene_monate_statt_termine() -> None:
+    plan = Schulungsplan(
+        stichtag=date(2026, 11, 1),
+        termine=(
+            Schulungstermin(2026, 11, Decimal("100")),
+            Schulungstermin(2026, 11, Decimal("50")),
+            Schulungstermin(2026, 12, Decimal("70")),
+        ),
+    )
+
+    assert plan.anzahl_monate() == 2

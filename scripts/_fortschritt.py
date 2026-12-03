@@ -80,7 +80,7 @@ class Mehrzeilenanzeige:
 # Dashboard.laden_async), der Name entspricht der Zeile in Mehrzeilenanzeige.
 ABSCHLUSS_MUSTER = {
     "Bestand": "Bestand geladen",
-    "Schulungsplan": "Schulung(en) geladen",
+    "Schulungsplan": "Schulungsmonat(e) geladen",
     "Kostenplan": "Kostenprognose geladen",
     "Auslastung": "Auslastungsmonat(e) geladen",
     "Simulation": "Simulation abgeschlossen",

@@ -62,6 +62,14 @@ class Schulungsplan:
         grenze = (self.stichtag.year, self.stichtag.month)
         return tuple(t for t in self.termine if t.schluessel >= grenze)
 
+    def anzahl_monate(self) -> int:
+        """Anzahl verschiedener Monate mit Schulungsumsatz, unabhaengig von der Quelle.
+
+        Die jaehrlichen Dateien liefern einen Eintrag je Termin, das neue Sheet einen je
+        Monat - nur die Monatszahl ist in beiden gleich bedeutsam.
+        """
+        return len({t.schluessel for t in self.termine})
+
     def umsatz_je_monat(self, horizontmonate: Sequence[Monat]) -> list[Decimal]:
         """Summe von ``Umsatz gesamt`` je uebergebenem Monat, 0 ohne passenden Termin."""
         return betrag_je_monat(self._relevante_termine(), horizontmonate, betrag=lambda t: t.umsatz)

@@ -162,7 +162,7 @@ def _bestand_bericht(bestand: Bestand, dauer: timedelta | None) -> str:
 
 
 def _schulungsplan_bericht(schulungsplan: Schulungsplan, dauer: timedelta | None) -> str:
-    return f"{len(schulungsplan.termine)} Schulung(en) geladen (in {_dauer_text(dauer)})"
+    return f"{schulungsplan.anzahl_monate()} Schulungsmonat(e) geladen (in {_dauer_text(dauer)})"
 
 
 def _kostenplan_bericht(kostenplan: Kostenplan, dauer: timedelta | None) -> str:

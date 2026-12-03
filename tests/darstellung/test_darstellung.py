@@ -2289,7 +2289,7 @@ def test_dashboard_schritt_berichte_rekonstruiert_dieselben_vier_zeilen():
     )
 
     assert bestand_zeile == f"{len(PROJEKTE)} Projekt(e) im Bestand geladen (in 2 Minuten)"
-    assert schulungsplan_zeile == "0 Schulung(en) geladen (in 2 Sekunden)"
+    assert schulungsplan_zeile == "0 Schulungsmonat(e) geladen (in 2 Sekunden)"
     assert kostenplan_zeile == "0 Monat(e) mit Kostenprognose geladen (in eine Sekunde)"
     assert auslastung_zeile == "0 Auslastungsmonat(e) geladen (in 3 Sekunden)"
 
@@ -2480,7 +2480,7 @@ def test_dashboard_laden_meldet_fortschritt_nach_jedem_der_vier_abrufe(dashboard
     assert len(zeilen) == 4
     assert "Bestand geladen" in zeilen[0]
     uebrige = zeilen[1:]
-    assert any("Schulung(en) geladen" in z for z in uebrige)
+    assert any("Schulungsmonat(e) geladen" in z for z in uebrige)
     assert any("Kostenprognose geladen" in z for z in uebrige)
     assert any("Auslastungsmonat(e) geladen" in z for z in uebrige)
 
@@ -2519,7 +2519,7 @@ def test_dashboard_laden_meldet_beginn_jedes_schritts_vor_dessen_fortschritt(
     )
     idx_schulungsplan_beginnt = index(lambda e: e == "beginnt:Schulungsplan")
     idx_schulungsplan_fortschritt = index(
-        lambda e: e.startswith("fortschritt:") and "Schulung(en)" in e,
+        lambda e: e.startswith("fortschritt:") and "Schulungsmonat(e)" in e,
     )
     idx_kostenplan_beginnt = index(lambda e: e == "beginnt:Kostenplan")
     idx_kostenplan_fortschritt = index(

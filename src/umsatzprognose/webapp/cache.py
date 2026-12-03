@@ -96,7 +96,7 @@ def standard_ttl_sekunden() -> int:
 # als die bewusst zusammengefasste Anzeige dort, und damit inkonsistent zu ihr.
 _ABSCHLUSS_MUSTER = (
     "Bestand geladen",
-    "Schulung(en) geladen",
+    "Schulungsmonat(e) geladen",
     "Kostenprognose geladen",
     "Auslastungsmonat(e) geladen",
     "Simulation abgeschlossen",

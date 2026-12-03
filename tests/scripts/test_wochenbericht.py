@@ -436,7 +436,7 @@ def test_daten_laden_async_laedt_beide_quellen_gleichzeitig(monkeypatch):
             await asyncio.sleep(sleep)
             if fortschritt is not None:
                 fortschritt("Bestand geladen: 1 Projekt(e)")
-                fortschritt("Schulung(en) geladen: 1")
+                fortschritt("Schulungsmonat(e) geladen: 1")
                 fortschritt("Kostenprognose geladen: 1")
                 fortschritt("Auslastungsmonat(e) geladen: 1")
             return _FakeGeladenesDashboard()
