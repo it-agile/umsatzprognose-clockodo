@@ -18,8 +18,10 @@ from umsatzprognose.schulungen.schulungen import (
     SchulungenRepository,
     _benoetigte_jahre,
     _jahr_spalte_ermitteln,
+    _pivot_monat,
     _zeilen_zu_anmeldungen,
     _zeilen_zu_einnahmen,
+    _zeilen_zu_pivot_anmeldungen,
     _zeilen_zu_terminen,
     schulungen_aktiv,
 )
@@ -522,3 +524,98 @@ def test_schulungen_aktiv_ist_ohne_gesetzte_variable_aus(monkeypatch: pytest.Mon
 def test_schulungen_aktiv_ist_bei_true_an(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(AKTIV_VAR, "true")
     assert schulungen_aktiv(use_dotenv=False) is True
+
+
+KOPFZEILE_PIVOT_ANMELDUNGEN = [
+    "Anmeldedatum - Jahr-Monat",
+    "Kürzel",
+    "COUNTA von E-Mail Teilnehmer ",
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "erwartet"),
+    [
+        ("2026-Nov.", (2026, 11)),
+        ("2026-März", (2026, 3)),
+        ("2026-Juli", (2026, 7)),
+        ("2026-Sept.", (2026, 9)),
+        ("2026-Nov. gesamt", None),
+        ("19.05 über Mail", None),
+        ("Gesamtsumme", None),
+    ],
+)
+def test_pivot_monat(label: str, erwartet: tuple[int, int] | None) -> None:
+    assert _pivot_monat(label) == erwartet
+
+
+def test_zeilen_zu_pivot_anmeldungen_fuellt_den_monat_auf_und_ueberspringt_summen() -> None:
+    zeilen = [
+        KOPFZEILE_PIVOT_ANMELDUNGEN,
+        ["2026-Nov.", "KSD", "2"],
+        ["", "PL", "3"],
+        ["2026-Nov. gesamt", "", "5"],
+        ["2026-Dez.", "KSD", "1"],
+        ["2026-Dez. gesamt", "", "1"],
+        ["19.05 über Mail", "KSD", "9"],
+        ["", "PL", "9"],
+        ["Gesamtsumme", "", "20"],
+    ]
+    anmeldungen = _zeilen_zu_pivot_anmeldungen(zeilen)
+
+    assert [(a.jahr, a.monat, a.schulungstyp, a.teilnehmendenzahl) for a in anmeldungen] == [
+        (2026, 11, "KSD", 2),
+        (2026, 11, "PL", 3),
+        (2026, 12, "KSD", 1),
+    ]
+
+
+def test_zeilen_zu_pivot_anmeldungen_wirft_bei_fehlenden_spalten() -> None:
+    with pytest.raises(ValueError, match="Kürzel"):
+        _zeilen_zu_pivot_anmeldungen([["Anmeldedatum - Jahr-Monat"]])
+
+
+def test_anmeldungsverlauf_nimmt_ab_dem_stichtag_den_pivot() -> None:
+    client = FakeTabellenClient(
+        {
+            "sheet-2026": [
+                [*KOPFZEILE_ANMELDUNGEN],
+                ["Kurs A", "2026", "10", "", "4", "1.000,00 €", "", "4", "", "", "", "Online"],
+                ["Kurs A", "2026", "11", "", "9", "1.000,00 €", "", "9", "", "", "", "Online"],
+            ],
+            "sheet-neu": [KOPFZEILE_PIVOT_ANMELDUNGEN, ["2026-Nov.", "KSD", "2"]],
+        },
+    )
+    repository = SchulungenRepository(client, {2026: "sheet-2026"}, neues_sheet_id="sheet-neu")
+    verlauf = repository.anmeldungsverlauf_laden([2026])
+
+    assert [(a.monat, a.schulungstyp, a.teilnehmendenzahl) for a in verlauf.anmeldungen] == [
+        (10, "Kurs A", 4),
+        (11, "KSD", 2),
+    ]
+    assert verlauf.abbildungshinweise == ()
+
+
+def test_anmeldungsverlauf_liest_pivot_nicht_fuer_jahre_davor() -> None:
+    client = FakeTabellenClient(
+        {
+            "sheet-2025": [
+                KOPFZEILE_ANMELDUNGEN,
+                ["Kurs A", "2025", "11", "", "4", "1.000,00 €", "", "4", "", "", "", "Online"],
+            ],
+            "sheet-neu": RuntimeError("darf nicht gelesen werden"),
+        },
+    )
+    repository = SchulungenRepository(client, {2025: "sheet-2025"}, neues_sheet_id="sheet-neu")
+    verlauf = repository.anmeldungsverlauf_laden([2025])
+
+    assert [a.teilnehmendenzahl for a in verlauf.anmeldungen] == [4]
+    assert verlauf.abbildungshinweise == ()
+
+
+def test_anmeldungsverlauf_meldet_unlesbaren_pivot_als_hinweis() -> None:
+    client = FakeTabellenClient({"sheet-neu": RuntimeError("kein Zugriff")})
+    repository = SchulungenRepository(client, {}, neues_sheet_id="sheet-neu")
+    verlauf = repository.anmeldungsverlauf_laden([2026])
+
+    assert any("SCHULUNGEN_SHEET_ID" in h.text for h in verlauf.abbildungshinweise)

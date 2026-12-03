@@ -34,9 +34,9 @@ und Komma entfernen, den Tausenderpunkt entfernen, das Komma zum Dezimalpunkt ma
 Sheet die Teilnehmenden; fuer Monate ab :data:`NEUES_SHEET_AB` liefert das Blatt
 ``Pivot: Einnahmen ohne Storniert`` (Spalten ``Jahr``, ``Monat``, ``SUM von Preis``, die
 Jahr-Zelle nur in der ersten Zeile je Jahr) den Umsatz je Monat; fruehere Monate bleiben bei den
-jaehrlichen Dateien. Ohne die Variable bleibt alles beim Alten. Nur der
-Schulungsplan (Datencheck, Dashboard) nutzt es, der Anmeldungsverlauf liest weiter die
-jaehrlichen Dateien.
+jaehrlichen Dateien. Ohne die Variable bleibt alles beim Alten. Der Anmeldungsverlauf
+liest ab demselben Stichtag das Blatt ``Pivot: Anmeldungen/m/Schulung`` (Anmeldungen je
+Anmeldemonat und Kuerzel; das Kuerzel gilt als Schulungstyp, Format und Datum fehlen).
 
 **Eine fehlende Quelle ist kein Fehler**: ein Jahr ohne
 konfigurierte Datei, eine nicht lesbare Datei oder eine Datei ohne auffindbare
@@ -67,12 +67,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from umsatzprognose.domaene.anmeldung import Kategorisierung
-    from umsatzprognose.util import Fortschritt
+    from umsatzprognose.util import Fortschritt, Monat
 
 import datetime as dt
+import re
 from datetime import date
 from functools import partial
 
@@ -108,6 +109,7 @@ from umsatzprognose.util import (
 
 TABELLENBLATT = "Öffentliche Schulungen"
 TABELLENBLATT_EINNAHMEN = "Pivot: Einnahmen ohne Storniert"
+TABELLENBLATT_ANMELDUNGEN = "Pivot: Anmeldungen/m/Schulung"
 NEUES_SHEET_AB = date(2026, 11, 1)
 
 SPALTE_JAHR = "Jahr"
@@ -118,6 +120,9 @@ SPALTE_TEILNEHMENDENZAHL = "TN Zahl"
 SPALTE_FORMAT = "Präsenz/Online"
 SPALTE_DATUM = "Datum"
 SPALTE_EINNAHMEN = "SUM von Preis"
+SPALTE_ANMELDEMONAT = "Anmeldedatum - Jahr-Monat"
+SPALTE_KUERZEL = "Kürzel"
+SPALTE_ANMELDUNGEN = "COUNTA von E-Mail Teilnehmer"
 
 KATEGORIEN_VAR = "SCHULUNGEN_KATEGORIEN"
 SHEET_ID_VAR = "SCHULUNGEN_SHEET_ID"
@@ -215,6 +220,56 @@ def _zeilen_zu_einnahmen(zeilen: list[list[str]]) -> list[Schulungstermin]:
                 ),
             )
     return termine
+
+
+_PIVOT_MONATSLABEL = re.compile(r"^(?P<jahr>\d{4})-(?P<monat>[^\W\d_]+)\.?$")
+_PIVOT_MONATE = ("jan", "feb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez")
+
+
+def _pivot_monat(label: str) -> Monat | None:
+    """``"2026-Nov."``/``"2026-März"`` -> ``(2026, 11)``; Summen- und Freitextzeilen -> ``None``."""
+    treffer = _PIVOT_MONATSLABEL.match(label)
+    if treffer is None:
+        return None
+    kuerzel = treffer["monat"][:3].lower()
+    if kuerzel not in _PIVOT_MONATE:
+        return None
+    return (int(treffer["jahr"]), _PIVOT_MONATE.index(kuerzel) + 1)
+
+
+def _zeilen_zu_pivot_anmeldungen(zeilen: list[list[str]]) -> list[Anmeldung]:
+    """Anmeldungen je Anmeldemonat und Kuerzel aus dem Pivot-Blatt.
+
+    Der Monat steht nur in der ersten Zeile seiner Gruppe; Summenzeilen (leeres
+    Kuerzel) und Monatslabels, die kein Jahr-Monat sind, werden uebersprungen.
+    Das Kuerzel gilt als Schulungstyp; Format und Datum liefert der Pivot nicht.
+    """
+    if not zeilen:
+        return []
+    kopf_zeile, index = kopfzeile_finden(
+        zeilen,
+        {SPALTE_ANMELDEMONAT, SPALTE_KUERZEL, SPALTE_ANMELDUNGEN},
+    )
+
+    anmeldungen = []
+    aktueller_monat: Monat | None = None
+    for zeile in zeilen[kopf_zeile + 1 :]:
+        label = zelle(zeile, index, SPALTE_ANMELDEMONAT).strip()
+        if label:
+            aktueller_monat = _pivot_monat(label)
+        kuerzel = zelle(zeile, index, SPALTE_KUERZEL).strip()
+        if aktueller_monat is None or not kuerzel:
+            continue
+        anzahl_text = zelle(zeile, index, SPALTE_ANMELDUNGEN).strip()
+        anmeldungen.append(
+            Anmeldung(
+                jahr=aktueller_monat[0],
+                monat=aktueller_monat[1],
+                schulungstyp=kuerzel,
+                teilnehmendenzahl=int(float(anzahl_text.replace(",", "."))) if anzahl_text else 0,
+            ),
+        )
+    return anmeldungen
 
 
 def _jahr_spalte_ermitteln(index: dict[str, int]) -> int:
@@ -324,6 +379,24 @@ class SchulungenRepository:
             neues_sheet_automatisch(),
         )
 
+    def _aus_neuem_sheet[T](
+        self,
+        sheet_id: str,
+        tabellenblatt: str,
+        abbilden: Callable[[list[list[str]]], list[T]],
+    ) -> tuple[list[T], list[str]]:
+        """Ein Tabellenblatt des neuen Sheets lesen; ein Lesefehler wird zur Meldung."""
+        return jahre_laden(
+            self._client,
+            {NEUES_SHEET_AB.year: sheet_id},
+            [NEUES_SHEET_AB.year],
+            bereich=lambda _jahr: tabellenblatt,
+            abbilden=lambda zeilen, _jahr: abbilden(zeilen),
+            fehlt_meldung="",
+            fehler_meldung=f"Das Schulungs-Sheet ({SHEET_ID_VAR}) konnte nicht gelesen "
+            "werden ({detail})",
+        )
+
     def laden(self, *, stichtag: date | None, horizont_monate: int = 3) -> Schulungsplan:
         """Der Schulungsplan zum Stichtag, ueber alle vom Horizont beruehrten Jahre.
 
@@ -357,15 +430,10 @@ class SchulungenRepository:
         if self._neues_sheet_id is not None:
             termine = [t for t in termine if t.schluessel < neu_ab]
             if horizont_ende >= neu_ab:
-                neue_termine, neue_meldungen = jahre_laden(
-                    self._client,
-                    {NEUES_SHEET_AB.year: self._neues_sheet_id},
-                    [NEUES_SHEET_AB.year],
-                    bereich=lambda _jahr: TABELLENBLATT_EINNAHMEN,
-                    abbilden=lambda zeilen, _jahr: _zeilen_zu_einnahmen(zeilen),
-                    fehlt_meldung="",
-                    fehler_meldung=f"Das Schulungs-Sheet ({SHEET_ID_VAR}) konnte nicht gelesen "
-                    "werden ({detail})",
+                neue_termine, neue_meldungen = self._aus_neuem_sheet(
+                    self._neues_sheet_id,
+                    TABELLENBLATT_EINNAHMEN,
+                    _zeilen_zu_einnahmen,
                 )
                 termine += [t for t in neue_termine if t.schluessel >= neu_ab]
                 meldungen += neue_meldungen
@@ -402,6 +470,16 @@ class SchulungenRepository:
             fortschritt=fortschritt,
             fortschritt_text=lambda jahr, bisher: f"{len(bisher)} Anmeldungen bis {jahr} geladen",
         )
+        neu_ab = (NEUES_SHEET_AB.year, NEUES_SHEET_AB.month)
+        if self._neues_sheet_id is not None and any(j >= NEUES_SHEET_AB.year for j in jahre):
+            anmeldungen = [a for a in anmeldungen if (a.jahr, a.monat) < neu_ab]
+            neue_anmeldungen, neue_meldungen = self._aus_neuem_sheet(
+                self._neues_sheet_id,
+                TABELLENBLATT_ANMELDUNGEN,
+                _zeilen_zu_pivot_anmeldungen,
+            )
+            anmeldungen += [a for a in neue_anmeldungen if (a.jahr, a.monat) >= neu_ab]
+            meldungen += neue_meldungen
         return Anmeldungsverlauf(
             anmeldungen=tuple(anmeldungen),
             abbildungshinweise=tuple(Hinweis(m) for m in meldungen),
