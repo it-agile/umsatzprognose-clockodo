@@ -18,6 +18,7 @@ from umsatzprognose.schulungen.schulungen import (
     _benoetigte_jahre,
     _jahr_spalte_ermitteln,
     _zeilen_zu_anmeldungen,
+    _zeilen_zu_einnahmen,
     _zeilen_zu_terminen,
 )
 
@@ -442,3 +443,70 @@ def test_laden_meldet_lesefehler_als_hinweis_statt_absturz() -> None:
     assert plan.termine == ()
     assert len(plan.abbildungshinweise) == 1
     assert "2026" in plan.abbildungshinweise[0].text
+
+
+KOPFZEILE_EINNAHMEN = ["Jahr", "Monat", "SUM von Preis", "Gesamt"]
+
+
+def test_zeilen_zu_einnahmen_fuellt_das_jahr_aus_der_ersten_monatszeile_auf() -> None:
+    zeilen = [
+        KOPFZEILE_EINNAHMEN,
+        ["2026", "11", "1000", "1000"],
+        ["", "12", "2.000,50", "2.000,50"],
+        ["2027", "1", "300 €", "300 €"],
+        ["", "Gesamtergebnis", "3300", ""],
+    ]
+    assert [(t.jahr, t.monat, t.umsatz) for t in _zeilen_zu_einnahmen(zeilen)] == [
+        (2026, 11, Decimal("1000")),
+        (2026, 12, Decimal("2000.50")),
+        (2027, 1, Decimal("300")),
+    ]
+
+
+def test_zeilen_zu_einnahmen_wirft_bei_fehlenden_spalten() -> None:
+    with pytest.raises(ValueError, match="SUM von Preis"):
+        _zeilen_zu_einnahmen([["Jahr", "Monat"]])
+
+
+def _repository_mit_neuem_sheet(neu: list[list[str]] | Exception) -> SchulungenRepository:
+    client = FakeTabellenClient(
+        {
+            "sheet-2026": [KOPFZEILE, ["Kurs A", "2026", "10", "", "1.000,00 €", ""]],
+            "sheet-neu": neu,
+        },
+    )
+    return SchulungenRepository(client, {2026: "sheet-2026"}, neues_sheet_id="sheet-neu")
+
+
+def test_laden_nimmt_ab_dem_stichtag_monate_aus_dem_neuen_sheet() -> None:
+    repository = _repository_mit_neuem_sheet(
+        [KOPFZEILE_EINNAHMEN, ["2026", "10", "9999", ""], ["", "11", "500", ""]],
+    )
+    plan = repository.laden(stichtag=date(2026, 10, 1), horizont_monate=2)
+
+    assert plan.umsatz_je_monat([(2026, 10), (2026, 11)]) == [Decimal("1000"), Decimal("500")]
+    assert plan.abbildungshinweise == ()
+
+
+def test_laden_liest_alte_dateien_nicht_mehr_ab_dem_neuen_stichtag() -> None:
+    repository = _repository_mit_neuem_sheet([KOPFZEILE_EINNAHMEN, ["2026", "12", "700", ""]])
+    plan = repository.laden(stichtag=date(2026, 12, 3), horizont_monate=1)
+
+    assert [(t.schluessel, t.umsatz) for t in plan.termine] == [((2026, 12), Decimal("700"))]
+
+
+def test_laden_liest_neues_sheet_nicht_vor_dem_stichtag() -> None:
+    repository = _repository_mit_neuem_sheet(RuntimeError("darf nicht gelesen werden"))
+    plan = repository.laden(stichtag=date(2026, 9, 15), horizont_monate=1)
+
+    assert plan.abbildungshinweise == ()
+    assert [t.umsatz for t in plan.termine] == [Decimal("1000")]
+
+
+def test_laden_meldet_unlesbares_neues_sheet_als_hinweis() -> None:
+    repository = _repository_mit_neuem_sheet(RuntimeError("kein Zugriff"))
+    plan = repository.laden(stichtag=date(2026, 12, 3), horizont_monate=1)
+
+    assert plan.termine == ()
+    assert len(plan.abbildungshinweise) == 1
+    assert "SCHULUNGEN_SHEET_ID" in plan.abbildungshinweise[0].text

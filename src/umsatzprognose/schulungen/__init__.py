@@ -14,6 +14,7 @@ from umsatzprognose.schulungen.schulungen import (
     kategorien_aus_colab_secrets,
     kategorien_aus_umgebung,
     kategorien_automatisch,
+    neues_sheet_automatisch,
 )
 
 __all__ = [
@@ -21,4 +22,5 @@ __all__ = [
     "kategorien_aus_colab_secrets",
     "kategorien_aus_umgebung",
     "kategorien_automatisch",
+    "neues_sheet_automatisch",
 ]

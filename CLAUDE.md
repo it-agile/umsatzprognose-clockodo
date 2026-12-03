@@ -439,7 +439,7 @@ Kein Service-Account, nur OAuth-Client-ID: Colab nutzt
 `google.colab.auth.authenticate_user`, lokal ein einmaliger interaktiver Login
 (`google_sheets.client._lokale_credentials()`, Basis `GOOGLE_OAUTH_CLIENT_JSON`, Token
 in `.google_oauth_token.json`, gitignored). `KOSTEN_SHEET_IDS` (Jahr→Spreadsheet-ID) und
-`SCHULUNGEN_KATEGORIEN` (Kategorie→Schulungstypen) kommen aus
+`SCHULUNGEN_KATEGORIEN` (Kategorie→Schulungstypen) und optional `SCHULUNGEN_SHEET_ID` (neues Schulungs-Sheet, Blatt „Pivot: Einnahmen ohne Storniert“, ersetzt den Schulungsumsatz ab 01.11.2026 in Datencheck/Dashboard) kommen aus
 Umgebungsvariablen/Colab-Secrets. Ein fehlender/nicht lesbarer Eintrag führt zu einem
 `Hinweis`, nicht zum Fehler.
 

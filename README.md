@@ -117,7 +117,7 @@ Als Repository-Secrets (Settings → Secrets and variables → Actions) hinterle
 
 - `CLOCKODO_API_USER`, `CLOCKODO_API_KEY`, `CLOCKODO_APP_NAME`, `CLOCKODO_APP_EMAIL` –
   wie in `.env`.
-- `GOOGLE_OAUTH_CLIENT_JSON`, `KOSTEN_SHEET_IDS` – wie in `.env`.
+- `GOOGLE_OAUTH_CLIENT_JSON`, `KOSTEN_SHEET_IDS`, optional `SCHULUNGEN_SHEET_ID` – wie in `.env`.
 - `GOOGLE_OAUTH_TOKEN_JSON` – der Inhalt der lokal einmalig erzeugten
   `.google_oauth_token.json` (siehe Setup). Ohne sie versucht der Runner einen
   interaktiven Browser-Login, der dort nicht funktioniert; mit ihr erneuert der

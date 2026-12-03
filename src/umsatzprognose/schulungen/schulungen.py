@@ -30,6 +30,14 @@ formatiert (``"12.345,67 €"``, ``"1.234,56€"``, mit/ohne Leerzeichen). Gepar
 :func:`~umsatzprognose.domaene.zahlen.euro_parsen`, robust: alles außer Ziffern, Punkt
 und Komma entfernen, den Tausenderpunkt entfernen, das Komma zum Dezimalpunkt machen.
 
+**Neues Sheet ab 01.11.2026.** Optional (``SCHULUNGEN_SHEET_ID``) pflegt ein eigenes
+Sheet die Teilnehmenden; fuer Monate ab :data:`NEUES_SHEET_AB` liefert das Blatt
+``Pivot: Einnahmen ohne Storniert`` (Spalten ``Jahr``, ``Monat``, ``SUM von Preis``, die
+Jahr-Zelle nur in der ersten Zeile je Jahr) den Umsatz je Monat; fruehere Monate bleiben bei den
+jaehrlichen Dateien. Ohne die Variable bleibt alles beim Alten. Nur der
+Schulungsplan (Datencheck, Dashboard) nutzt es, der Anmeldungsverlauf liest weiter die
+jaehrlichen Dateien.
+
 **Eine fehlende Quelle ist kein Fehler**: ein Jahr ohne
 konfigurierte Datei, eine nicht lesbare Datei oder eine Datei ohne auffindbare
 Pflichtspalten wird abgefangen und als :class:`~umsatzprognose.domaene.hinweis.Hinweis`
@@ -60,12 +68,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from datetime import date
 
     from umsatzprognose.domaene.anmeldung import Kategorisierung
     from umsatzprognose.util import Fortschritt
 
 import datetime as dt
+from datetime import date
 from functools import partial
 
 from dotenv import load_dotenv
@@ -92,6 +100,8 @@ from umsatzprognose.google_sheets import (
 from umsatzprognose.util import aus_ordnung, colab_secret, in_colab, ordnung, umgebungsvariable
 
 TABELLENBLATT = "Öffentliche Schulungen"
+TABELLENBLATT_EINNAHMEN = "Pivot: Einnahmen ohne Storniert"
+NEUES_SHEET_AB = date(2026, 11, 1)
 
 SPALTE_JAHR = "Jahr"
 SPALTE_MONAT = "Monat"
@@ -100,8 +110,10 @@ SPALTE_SCHULUNGSTYP = "Schulung"
 SPALTE_TEILNEHMENDENZAHL = "TN Zahl"
 SPALTE_FORMAT = "Präsenz/Online"
 SPALTE_DATUM = "Datum"
+SPALTE_EINNAHMEN = "SUM von Preis"
 
 KATEGORIEN_VAR = "SCHULUNGEN_KATEGORIEN"
+SHEET_ID_VAR = "SCHULUNGEN_SHEET_ID"
 
 _umgebungsvariable = partial(umgebungsvariable, fehlerklasse=MissingCredentialsError)
 _colab_secret = partial(colab_secret, fehlerklasse=MissingCredentialsError)
@@ -146,6 +158,45 @@ def _kategorien_aus_json(roh: str) -> Kategorisierung:
     raise MissingCredentialsError(
         f"{KATEGORIEN_VAR} muss ein JSON-Objekt Kategorie -> Liste von Schulungstypen sein.",
     )
+
+
+def neues_sheet_automatisch() -> str | None:
+    """Die ID des Schulungs-Sheets ab :data:`NEUES_SHEET_AB` (:data:`SHEET_ID_VAR`).
+
+    Colab-Secrets in Colab, sonst ``.env``; ``None``, wenn nicht gesetzt - dann bleiben
+    die jaehrlichen Dateien aus ``KOSTEN_SHEET_IDS`` die einzige Quelle.
+    """
+    if in_colab():
+        quelle = _colab_secret
+    else:
+        load_dotenv()
+        quelle = _umgebungsvariable
+    try:
+        return quelle(SHEET_ID_VAR)
+    except MissingCredentialsError:
+        return None
+
+
+def _zeilen_zu_einnahmen(zeilen: list[list[str]]) -> list[Schulungstermin]:
+    """Monatsumsaetze aus dem Pivot-Blatt; die Jahr-Zelle steht nur in der ersten Monatszeile."""
+    if not zeilen:
+        return []
+    kopf_zeile, index = kopfzeile_finden(zeilen, {SPALTE_JAHR, SPALTE_MONAT, SPALTE_EINNAHMEN})
+
+    termine = []
+    jahr_text = ""
+    for zeile in zeilen[kopf_zeile + 1 :]:
+        jahr_text = zelle(zeile, index, SPALTE_JAHR).strip() or jahr_text
+        monat_text = zelle(zeile, index, SPALTE_MONAT).strip()
+        if jahr_text.isdecimal() and monat_text.isdecimal():
+            termine.append(
+                Schulungstermin(
+                    jahr=int(jahr_text),
+                    monat=int(monat_text),
+                    umsatz=euro_parsen(zelle(zeile, index, SPALTE_EINNAHMEN)),
+                ),
+            )
+    return termine
 
 
 def _jahr_spalte_ermitteln(index: dict[str, int]) -> int:
@@ -235,15 +286,25 @@ def _benoetigte_jahre(stichtag: date, horizont_monate: int) -> tuple[int, ...]:
 class SchulungenRepository:
     """Laedt die Schulungstermine aus den konfigurierten Google-Sheets-Dateien."""
 
-    def __init__(self, client: TabellenClient, jahre_zu_dateien: Mapping[int, str]) -> None:
+    def __init__(
+        self,
+        client: TabellenClient,
+        jahre_zu_dateien: Mapping[int, str],
+        neues_sheet_id: str | None = None,
+    ) -> None:
         self._client = client
         self._jahre_zu_dateien = dict(jahre_zu_dateien)
+        self._neues_sheet_id = neues_sheet_id
 
     @classmethod
     def mit_automatischen_zugangsdaten(cls) -> SchulungenRepository:
-        """Zugangsdaten und Jahr-Zuordnung aus Colab-Secrets oder ``.env``."""
+        """Zugangsdaten, Jahr-Zuordnung und neues Sheet aus Colab-Secrets oder ``.env``."""
         config = GoogleSheetsConfig.automatisch()
-        return cls(GoogleSheetsClient(config.oauth_client_config), config.jahre_zu_dateien)
+        return cls(
+            GoogleSheetsClient(config.oauth_client_config),
+            config.jahre_zu_dateien,
+            neues_sheet_automatisch(),
+        )
 
     def laden(self, *, stichtag: date | None, horizont_monate: int = 3) -> Schulungsplan:
         """Der Schulungsplan zum Stichtag, ueber alle vom Horizont beruehrten Jahre.
@@ -252,18 +313,44 @@ class SchulungenRepository:
         Jahrgaenge gelesen und ihre Termine vor der Aggregation zusammengefuehrt.
         Ein fehlendes oder nicht lesbares Jahr wird nicht zum Fehler, siehe
         Moduldocstring.
+
+        Ist ein neues Sheet konfiguriert, stammen Monate ab :data:`NEUES_SHEET_AB` aus
+        dessen Einnahmen-Pivot, frühere weiterhin aus den jaehrlichen Dateien.
         """
         stichtag = stichtag or dt.datetime.now(tz=dt.UTC).date()
+        neu_ab = (NEUES_SHEET_AB.year, NEUES_SHEET_AB.month)
+        horizont_ende = aus_ordnung(ordnung(stichtag.year, stichtag.month) + horizont_monate - 1)
+        ohne_neues = self._neues_sheet_id is None
+        alte_jahre = (
+            _benoetigte_jahre(stichtag, horizont_monate)
+            if ohne_neues or (stichtag.year, stichtag.month) < neu_ab
+            else ()
+        )
 
         termine, meldungen = jahre_laden(
             self._client,
             self._jahre_zu_dateien,
-            _benoetigte_jahre(stichtag, horizont_monate),
+            alte_jahre,
             bereich=lambda _jahr: TABELLENBLATT,
             abbilden=lambda zeilen, _jahr: _zeilen_zu_terminen(zeilen),
             fehlt_meldung="Für {jahr} ist in KOSTEN_SHEET_IDS keine Schulungs-Datei hinterlegt",
             fehler_meldung="Die Schulungs-Datei für {jahr} konnte nicht gelesen werden ({detail})",
         )
+        if self._neues_sheet_id is not None:
+            termine = [t for t in termine if t.schluessel < neu_ab]
+            if horizont_ende >= neu_ab:
+                neue_termine, neue_meldungen = jahre_laden(
+                    self._client,
+                    {NEUES_SHEET_AB.year: self._neues_sheet_id},
+                    [NEUES_SHEET_AB.year],
+                    bereich=lambda _jahr: TABELLENBLATT_EINNAHMEN,
+                    abbilden=lambda zeilen, _jahr: _zeilen_zu_einnahmen(zeilen),
+                    fehlt_meldung="",
+                    fehler_meldung=f"Das Schulungs-Sheet ({SHEET_ID_VAR}) konnte nicht gelesen "
+                    "werden ({detail})",
+                )
+                termine += [t for t in neue_termine if t.schluessel >= neu_ab]
+                meldungen += neue_meldungen
         return Schulungsplan(
             stichtag=stichtag,
             termine=tuple(termine),

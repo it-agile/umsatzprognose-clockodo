@@ -57,4 +57,5 @@ jobs:
           # Liest scripts/wochenbericht.py derzeit nicht (nur Webapp und
           # scripts/diagramme_exportieren.py) - hier bereitgestellt, damit eine spaetere
           # Kategorie-Auswertung im Bericht ohne Workflow-Aenderung auskommt.
+          SCHULUNGEN_SHEET_ID: ${{ secrets.SCHULUNGEN_SHEET_ID || vars.SCHULUNGEN_SHEET_ID }}
           SCHULUNGEN_KATEGORIEN: ${{ secrets.SCHULUNGEN_KATEGORIEN || vars.SCHULUNGEN_KATEGORIEN }}
