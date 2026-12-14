@@ -40,6 +40,7 @@
 </form>
 {{ umsatzverlauf | safe }}
 <h2>Monatstabelle</h2>
+<p><a class="zuruecksetzen" href="/dashboard/monatstabelle.csv{{ anfrage_query }}" download>Export</a></p>
 <div class="tabelle-wrapper tabelle-fixierte-kopfzeile">{{ umsatztabelle | safe }}</div>
 
 <details>

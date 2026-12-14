@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     )
     from umsatzprognose.domaene.anmeldung import Kategorisierung
 
+import csv
+import io
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -35,7 +37,7 @@ import pandas as pd
 
 from umsatzprognose.domaene import NochKeinePrognose
 from umsatzprognose.domaene.umsatzhistorie import MONATSNAMEN
-from umsatzprognose.domaene.zahlen import euro, prozent
+from umsatzprognose.domaene.zahlen import betrag_parsen, euro, prozent
 
 _KEINE_PROGNOSE = NochKeinePrognose()
 
@@ -94,6 +96,42 @@ def _kostentext(kosten: Decimal | None, status: str) -> str:
     if kosten is None:
         return ""
     return f"(Pauschale) {euro(kosten)}" if status == "pauschale" else euro(kosten)
+
+
+_PAUSCHALE_VORSATZ = "(Pauschale)"
+_SPALTE_KOSTEN = "Kosten"
+_SPALTE_KOSTEN_PAUSCHALE = "Kosten sind Pauschale"
+
+
+def _csv_betrag(text: str) -> str:
+    """``"12.345,67 EUR"`` -> ``"12345,67"``: Dezimalkomma ohne Tausenderpunkt und
+    Einheit, damit Excel (deutsche Ländereinstellung) die Zelle als Zahl liest."""
+    if not text.strip():
+        return ""
+    return format(betrag_parsen(text.removeprefix(_PAUSCHALE_VORSATZ)), "f").replace(".", ",")
+
+
+def umsatztabelle_csv(tabelle: pd.DataFrame) -> str:
+    """Die Monatstabelle (:func:`umsatztabelle`) als CSV fuer Excel.
+
+    Semikolon als Trennzeichen und Dezimalkomma, wie es deutsches Excel erwartet;
+    Betraege sind reine Zahlen (kein ``EUR``, kein Tausenderpunkt), damit sie sich
+    weiterrechnen lassen. Der Vorsatz "(Pauschale)" der Kosten wandert in eine eigene
+    Spalte ``Kosten sind Pauschale`` (``ja``/leer), damit die Information nicht in der
+    Zahl verloren geht. Die erste Spalte (``Monat``) bleibt Text.
+    """
+    betragsspalten = list(tabelle.columns[1:])
+    hat_kosten = _SPALTE_KOSTEN in betragsspalten
+    kopf = [*tabelle.columns, *([_SPALTE_KOSTEN_PAUSCHALE] if hat_kosten else [])]
+    ausgabe = io.StringIO()
+    schreiber = csv.writer(ausgabe, delimiter=";", lineterminator="\r\n")
+    schreiber.writerow(kopf)
+    for _, zeile in tabelle.iterrows():
+        werte = [zeile.iloc[0], *(_csv_betrag(str(zeile[name])) for name in betragsspalten)]
+        if hat_kosten:
+            werte.append("ja" if str(zeile[_SPALTE_KOSTEN]).startswith(_PAUSCHALE_VORSATZ) else "")
+        schreiber.writerow(werte)
+    return ausgabe.getvalue()
 
 
 def umsatztabelle(

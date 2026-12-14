@@ -307,9 +307,7 @@ def test_anmeldungsverlauf_cache_laedt_ab_dem_konstruktor_jahr(anmeldungsverlauf
         return cache.bereit()
 
     verlauf = asyncio.run(ablauf())
-    assert list(aufrufe[0]) == list(
-        range(2022, dt.datetime.now(tz=dt.UTC).date().year + 1)
-    )
+    assert list(aufrufe[0]) == list(range(2022, dt.datetime.now(tz=dt.UTC).date().year + 1))
     assert verlauf is not None
 
 

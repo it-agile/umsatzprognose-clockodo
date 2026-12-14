@@ -116,12 +116,12 @@ from functools import partial
 
 import plotly
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from umsatzprognose.clockodo import kurzarbeit_aktiv, ohne_budget_modell_aus_umgebung
-from umsatzprognose.darstellung import Dashboard, diagramme
+from umsatzprognose.darstellung import Dashboard, diagramme, tabellen
 from umsatzprognose.domaene import (
     Anmeldungsknoten,
     GaussFakturierbareArbeit,
@@ -1217,6 +1217,63 @@ async def uebersicht(
     )
 
 
+async def _dashboard_zur_anfrage(
+    request: Request,
+    *,
+    horizont_monate: HorizontMonate,
+    laeufe: int,
+    verbrauchsplan: str,
+    interne_arbeit_modus: InterneArbeitModus,
+    ohne_budget_modus: OhneBudgetModusWert,
+    ohne_budget_historie_monate: int | None,
+    anteil_fakturierbar_prozent: int | None,
+    weibull_formparameter: float | None,
+    weibull_skalenparameter_prozent: float | None,
+    gauss_mittelwert_prozent: float | None,
+    gauss_standardabweichung: float | None,
+) -> tuple[Dashboard, dict[str, object]] | HTMLResponse:
+    """Gemeinsamer Anfang von ``dashboard_seite()`` und ``monatstabelle_csv()``: das
+    gecachte ``Dashboard`` (sonst die Ladeseite), nach den Simulations-Parametern der
+    Anfrage neu simuliert, dazu der Template-Kontext der Simulations-Parameter. Der
+    Export rechnet so mit exakt dem Stand, den die Seite zeigt."""
+    horizont_zahl = int(horizont_monate)
+    ergebnis = _dashboard_oder_ladeseite(
+        request,
+        seite="dashboard",
+        horizont_monate=horizont_zahl,
+        auslastung_monate=STANDARD_AUSLASTUNG_MONATE,
+        standardwerte=_STANDARDWERTE_DASHBOARD,
+    )
+    if isinstance(ergebnis, HTMLResponse):
+        return ergebnis
+    anteil_fakturierbar, ziehung, interne_arbeit_kontext = _interne_arbeit_kontext(
+        request,
+        ergebnis,
+        _STANDARDWERTE_DASHBOARD,
+        interne_arbeit_modus=interne_arbeit_modus,
+        anteil_fakturierbar_prozent=anteil_fakturierbar_prozent,
+        weibull_formparameter=weibull_formparameter,
+        weibull_skalenparameter_prozent=weibull_skalenparameter_prozent,
+        gauss_mittelwert_prozent=gauss_mittelwert_prozent,
+        gauss_standardabweichung=gauss_standardabweichung,
+        horizont_monate=horizont_monate,
+        laeufe=laeufe,
+        ohne_budget_modus=ohne_budget_modus,
+        ohne_budget_historie_monate=ohne_budget_historie_monate,
+    )
+    dashboard = await _simuliertes_dashboard(
+        ergebnis,
+        verbrauchsplan=verbrauchsplan,
+        horizont_monate=horizont_zahl,
+        laeufe=laeufe,
+        anteil_fakturierbar=anteil_fakturierbar,
+        interne_arbeit_ziehung=ziehung,
+        ohne_budget_modus=ohne_budget_modus,
+        ohne_budget_historie_monate=ohne_budget_historie_monate,
+    )
+    return dashboard, interne_arbeit_kontext
+
+
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_seite(
     request: Request,
@@ -1246,42 +1303,24 @@ async def dashboard_seite(
     """Dashboard: Umsatzverlauf und offenes Volumen."""
     if ohne_budget_filter is None:
         ohne_budget_filter = _standard_ohne_budget_filter()
-    horizont_zahl = int(horizont_monate)
-    ergebnis = _dashboard_oder_ladeseite(
+    geladen = await _dashboard_zur_anfrage(
         request,
-        seite="dashboard",
-        horizont_monate=horizont_zahl,
-        auslastung_monate=STANDARD_AUSLASTUNG_MONATE,
-        standardwerte=_STANDARDWERTE_DASHBOARD,
-    )
-    if isinstance(ergebnis, HTMLResponse):
-        return ergebnis
-    anteil_fakturierbar, ziehung, interne_arbeit_kontext = _interne_arbeit_kontext(
-        request,
-        ergebnis,
-        _STANDARDWERTE_DASHBOARD,
+        horizont_monate=horizont_monate,
+        laeufe=laeufe,
+        verbrauchsplan=verbrauchsplan,
         interne_arbeit_modus=interne_arbeit_modus,
+        ohne_budget_modus=ohne_budget_modus,
+        ohne_budget_historie_monate=ohne_budget_historie_monate,
         anteil_fakturierbar_prozent=anteil_fakturierbar_prozent,
         weibull_formparameter=interne_arbeit_weibull_formparameter,
         weibull_skalenparameter_prozent=interne_arbeit_weibull_skalenparameter_prozent,
         gauss_mittelwert_prozent=interne_arbeit_gauss_mittelwert_prozent,
         gauss_standardabweichung=interne_arbeit_gauss_standardabweichung,
-        horizont_monate=horizont_monate,
-        laeufe=laeufe,
-        ohne_budget_modus=ohne_budget_modus,
-        ohne_budget_historie_monate=ohne_budget_historie_monate,
     )
+    if isinstance(geladen, HTMLResponse):
+        return geladen
+    dashboard, interne_arbeit_kontext = geladen
     interne_arbeit_trend = "an" in interne_arbeit_trend_werte
-    dashboard = await _simuliertes_dashboard(
-        ergebnis,
-        verbrauchsplan=verbrauchsplan,
-        horizont_monate=horizont_zahl,
-        laeufe=laeufe,
-        anteil_fakturierbar=anteil_fakturierbar,
-        interne_arbeit_ziehung=ziehung,
-        ohne_budget_modus=ohne_budget_modus,
-        ohne_budget_historie_monate=ohne_budget_historie_monate,
-    )
     restvolumen_top_max = len(dashboard.bestand.ohne_budget())
     # Der Slider traegt max="{{ restvolumen_top_max }}", aber Query(ge=1) allein
     # verhindert nicht, dass ein manuell erhoehter URL-Parameter darueber liegt -
@@ -1365,6 +1404,57 @@ async def dashboard_seite(
             ),
             mit_plotlyjs=False,
         ),
+    )
+
+
+@app.get("/dashboard/monatstabelle.csv", response_model=None)
+async def monatstabelle_csv(
+    request: Request,
+    horizont_monate: HorizontMonate = STANDARD_HORIZONT_MONATE,
+    laeufe: Laeufe = STANDARD_LAEUFE,
+    verbrauchsplan: Verbrauchsplan = "",
+    interne_arbeit_modus: InterneArbeitModus = STANDARD_INTERNE_ARBEIT_MODUS,
+    ohne_budget_modus: OhneBudgetModus = STANDARD_OHNE_BUDGET_MODUS,
+    ohne_budget_historie_monate: OhneBudgetHistorieMonate = None,
+    anteil_fakturierbar_prozent: AnteilFakturierbarProzent = None,
+    interne_arbeit_weibull_formparameter: InterneArbeitWeibullFormparameter = None,
+    interne_arbeit_weibull_skalenparameter_prozent: (
+        InterneArbeitWeibullSkalenparameterProzent
+    ) = None,
+    interne_arbeit_gauss_mittelwert_prozent: InterneArbeitGaussMittelwertProzent = None,
+    interne_arbeit_gauss_standardabweichung: InterneArbeitGaussStandardabweichung = None,
+) -> Response:
+    """Die Monatstabelle des Dashboards als CSV-Download fuer Excel.
+
+    Nimmt dieselben Simulations-Parameter wie ``/dashboard`` entgegen (der Knopf dort
+    haengt den Query-String der Seite an), damit der Export genau den angezeigten Stand
+    enthaelt. UTF-8 mit BOM, sonst zeigt Excel Umlaute falsch an; Format siehe
+    :func:`~umsatzprognose.darstellung.tabellen.umsatztabelle_csv`.
+    """
+    geladen = await _dashboard_zur_anfrage(
+        request,
+        horizont_monate=horizont_monate,
+        laeufe=laeufe,
+        verbrauchsplan=verbrauchsplan,
+        interne_arbeit_modus=interne_arbeit_modus,
+        ohne_budget_modus=ohne_budget_modus,
+        ohne_budget_historie_monate=ohne_budget_historie_monate,
+        anteil_fakturierbar_prozent=anteil_fakturierbar_prozent,
+        weibull_formparameter=interne_arbeit_weibull_formparameter,
+        weibull_skalenparameter_prozent=interne_arbeit_weibull_skalenparameter_prozent,
+        gauss_mittelwert_prozent=interne_arbeit_gauss_mittelwert_prozent,
+        gauss_standardabweichung=interne_arbeit_gauss_standardabweichung,
+    )
+    if isinstance(geladen, HTMLResponse):
+        return geladen
+    dashboard, _ = geladen
+    inhalt = tabellen.umsatztabelle_csv(dashboard.umsatztabelle()).encode("utf-8-sig")
+    return Response(
+        content=inhalt,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="monatstabelle-{dashboard.stichtag}.csv"'
+        },
     )
 
 

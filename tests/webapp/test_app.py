@@ -502,6 +502,39 @@ def test_dashboard_seite_zeigt_umsatzverlauf_und_tabelle():
     assert "plotly" in antwort.text.lower()
 
 
+def test_dashboard_seite_hat_csv_export_link_mit_query_der_seite():
+    client = TestClient(app_modul.app)
+
+    antwort = client.get("/dashboard", params={"laeufe": 500})
+
+    assert 'href="/dashboard/monatstabelle.csv?laeufe=500"' in antwort.text
+
+
+def test_monatstabelle_csv_ist_excel_tauglicher_download():
+    client = TestClient(app_modul.app)
+
+    antwort = client.get("/dashboard/monatstabelle.csv")
+
+    assert antwort.status_code == 200
+    assert antwort.headers["content-type"].startswith("text/csv")
+    assert antwort.headers["content-disposition"].startswith("attachment; filename=")
+    assert antwort.content.startswith(b"\xef\xbb\xbf")
+    kopf = antwort.content.decode("utf-8-sig").splitlines()[0]
+    assert kopf.startswith("Monat;Abgerechnet;")
+    assert "EUR" not in antwort.text
+
+
+def test_monatstabelle_csv_zeigt_ladeseite_solange_nicht_geladen(fake_caches):
+    dashboard_cache, _, _ = fake_caches
+    dashboard_cache.ergebnis = None
+    client = TestClient(app_modul.app)
+
+    antwort = client.get("/dashboard/monatstabelle.csv")
+
+    assert antwort.headers["content-type"].startswith("text/html")
+    assert dashboard_cache.anstossen_aufrufe != []
+
+
 def test_dashboard_seite_hat_aufklappbereiche_fuer_gebucht_und_simuliert_je_kunde():
     client = TestClient(app_modul.app)
 

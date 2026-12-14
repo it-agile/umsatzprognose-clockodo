@@ -1367,6 +1367,34 @@ def test_umsatztabelle_kennzeichnet_pauschale_kosten_mit_zusatz():
     ]
 
 
+def test_umsatztabelle_csv_liefert_zahlen_mit_dezimalkomma_und_markiert_pauschale():
+    tabelle = pd.DataFrame(
+        {
+            "Monat": ["Aug 2026", "Sep 2026"],
+            "Summe": ["1.234,50 EUR", "0,00 EUR"],
+            "Kosten": ["1.000,00 EUR", "(Pauschale) 2.000,00 EUR"],
+            "Gewinn": ["234,50 EUR", "-2.000,00 EUR"],
+        }
+    )
+
+    zeilen = tabellen.umsatztabelle_csv(tabelle).splitlines()
+
+    assert zeilen == [
+        "Monat;Summe;Kosten;Gewinn;Kosten sind Pauschale",
+        "Aug 2026;1234,50;1000,00;234,50;",
+        "Sep 2026;0,00;2000,00;-2000,00;ja",
+    ]
+
+
+def test_umsatztabelle_csv_laesst_leere_zellen_leer_und_braucht_keine_kostenspalte():
+    tabelle = pd.DataFrame({"Monat": ["Aug 2026"], "Abgerechnet": [""], "Summe": ["5,00 EUR"]})
+
+    assert tabellen.umsatztabelle_csv(tabelle).splitlines() == [
+        "Monat;Abgerechnet;Summe",
+        "Aug 2026;;5,00",
+    ]
+
+
 def test_umsatztabelle_ohne_kostenplan_laesst_spalten_leer():
     tabelle = tabellen.umsatztabelle(HISTORIE, BESTAND.simulieren())
     assert (tabelle["Kosten"] != "").sum() == 0
